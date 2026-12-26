@@ -11,6 +11,7 @@
 ## Обновления через GitHub Releases
 
 - В настройках → «Обновления» приложение запрашивает `https://api.github.com/repos/Shevainy2/BookNest/releases/latest`, сравнивает версию тега с установленной и показывает доступное обновление с заметками релиза.
+- Если анонимный GitHub API вернул лимит запросов (HTTP 403/429) или недоступен, проверка автоматически использует публичный редирект `https://github.com/Shevainy2/BookNest/releases/latest` → тег релиза и формирует ссылки на APK по именам ассетов workflow. Скачивание и проверка пакета/версии остаются такими же.
 - По кнопке «Скачать» APK загружается в `cacheDir/updates`, проверяется имя пакета и версия, затем открывается системный установщик Android (FileProvider, `REQUEST_INSTALL_PACKAGES`). При первом запуске система может попросить разрешить установку из этого источника.
 - Для обновления существующей debug-сборки публикуется `BookNest-<версия>-debug.apk`; для release — `BookNest-<версия>-release-debug-signed.apk`. Обе сборки должны быть подписаны тем же ключом, что и установленная версия.
 - Релиз создаётся тегом `vX.Y.Z` через workflow `.github/workflows/release.yml` (секреты `BOOKNEST_KEYSTORE_BASE64`, `BOOKNEST_KEYSTORE_PASSWORD`, `BOOKNEST_KEY_ALIAS`, `BOOKNEST_KEY_PASSWORD`).

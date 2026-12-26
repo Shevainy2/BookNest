@@ -11,7 +11,7 @@ cd E:\DEVELOP\BookNest
 .\gradlew.bat :formats:test :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --console=plain
 ```
 
-Результат для 1.3.1: **BUILD SUCCESSFUL** (110 actionable tasks; `assembleRelease` прошёл `lintVitalRelease`, debug/release подписаны одним debug-ключом). GitHub Actions workflow `Release APK` для тегов `v1.3.0` и `v1.3.1` завершился успешно, релизы опубликованы.
+Результат для 1.3.2: **BUILD SUCCESSFUL** (110 actionable tasks; `assembleRelease` прошёл `lintVitalRelease`, debug/release подписаны одним debug-ключом). GitHub Actions workflow `Release APK` для тегов `v1.3.0`, `v1.3.1` и `v1.3.2` завершился успешно, релизы опубликованы.
 
 ### `:formats:test` — 48 тестов, 0 ошибок, 0 пропусков
 
@@ -33,7 +33,7 @@ cd E:\DEVELOP\BookNest
 
 ## 2. Ручная проверка на эмуляторе
 
-APK версии 1.3.1 установлен командой `adb install -r artifacts\BookNest-1.3.1-debug.apk`; запуск — через launcher. Ниже перечислены реально выполненные сценарии.
+APK версии 1.3.2 установлен командой `adb install -r artifacts\BookNest-1.3.2-debug.apk`; запуск — через launcher. Ниже перечислены реально выполненные сценарии.
 
 | Сценарий | Результат | Наблюдения |
 |---|---|---|
@@ -251,6 +251,13 @@ APK версии 1.3.1 установлен командой `adb install -r art
 - Установка: «Установить» → системный запрос разрешения «Неизвестные приложения» для `com.booknest.app.debug` → после включения разрешения повторное открытие диалога и «Установить» → системный установщик «Установить обновление для этого приложения?» → установлено. На эмуляторе Play Protect один раз отклонил установку (verify timeout, `package_verifier_enable`); после отключения проверки в тестовом эмуляторе установка прошла. Версия в `dumpsys package` сменилась на `versionCode=28`, `versionName=1.3.1-debug`; подпись скачанного APK совпала с установленной (SHA-256 сертификата `28a4207f…f61813`). После «Открыть» приложение сохранило данные (баннер `eHHello` и библиотека на месте).
 - Автотесты: 48 + 25 = 73, все проходят; локальная сборка 1.3.1 и CI-сборка успешны. После возврата из системных настроек разрешения экран настроек может заново запросить проверку и снова предложить «Скачать» — это не потеря данных, а пересоздание состояния экрана; после выдачи разрешения обновление устанавливается.
 
+### 2.26. Проверка 1.3.2 (HTTP 403 / rate limit GitHub API)
+
+- На реальном скриншоте пользователя проверка показала «GitHub вернул HTTP 403». На машине разработчика анонимный `api.github.com/repos/Shevainy2/BookNest/releases/latest` также вернул `403 rate limit exceeded`, а `https://github.com/Shevainy2/BookNest/releases/latest` — `302 Location: https://github.com/Shevainy2/BookNest/releases/tag/v1.3.1`.
+- В `AppUpdateManager` добавлен резервный путь `checkViaLatestRedirect()`: при HTTP 403/429 (и при сетевой ошибке API) читается редирект `/releases/latest`, из URL определяется тег, а имена APK формируются как `BookNest-<версия>-debug.apk` / `BookNest-<версия>-release-debug-signed.apk`; ссылка на скачивание — `/releases/download/<тег>/<assetName>`. Если недоступны оба источника, показывается понятная ошибка с предложением повторить позже.
+- Проверено на эмуляторе с установленной 1.3.2 при всё ещё действующем лимите API (хост получал 403): «Настройки → Обновления» показали «Установлена последняя версия 1.3.2» через fallback; ошибок нет. После публикации v1.3.2 (workflow успешен) ассеты доступны, хэши ниже. Скачивание и установка ранее проверены полным циклом 1.3.0 → 1.3.1 (раздел 2.25).
+- Автотесты: 48 + 25 = 73, все проходят; локальная и CI-сборки 1.3.2 успешны.
+
 ## 3. Найденные при проверке и исправленные дефекты
 
 1. **JVM-API, отсутствующие на Android:** `InputStream.readNBytes` и StAX `XMLInputFactory` в `:formats` проходили JVM-тесты, но падали на API 30. Заменены на совместимое чтение и SAX-парсер; после этого импорт FB2 на эмуляторе прошёл.
@@ -277,8 +284,8 @@ APK версии 1.3.1 установлен командой `adb install -r art
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `BookNest-1.3.1-debug.apk` (GitHub Release v1.3.1) | 21 797 376 байт | `4894237ed52917cc8a98f91d9a5b0c9207b81d7bd0304758a4e31362a1aed264` |
-| `BookNest-1.3.1-release-debug-signed.apk` (GitHub Release v1.3.1) | 14 686 345 байт | `3cbb6ead7c354f171b7e223f64df000d9417210a1c88a81a1f136a4bc9077cea` |
+| `BookNest-1.3.2-debug.apk` (GitHub Release v1.3.2) | 21 797 376 байт | `f54a8a48f9a3fa77c5d0bc33f0022e9e2b42195763d27370a3db34677e5ce160` |
+| `BookNest-1.3.2-release-debug-signed.apk` (GitHub Release v1.3.2) | 14 702 733 байта | `3af372cf0692ae55a5d28ad94b7c6c1419fb578cd247878b70f7f7d16ce5c09d` |
 
 Release-файл — **не** production-подпись: он собран для проверки release-ветки и подписан debug-ключом, так как `BOOKNEST_KEYSTORE_*` не заданы. Для публикации нужна собственная подпись (см. [RELEASE.md](RELEASE.md)).
 
