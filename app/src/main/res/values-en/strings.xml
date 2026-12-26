@@ -1,0 +1,658 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_formats_text" formatted="false">Reads FB2, FB2.ZIP, EPUB, TXT, HTML, DOCX and PDF. PDF opens page by page, with no text reflow or search. MOBI and AZW3 are not supported.</string>
+    <string name="about_formats_title" formatted="false">Supported formats</string>
+    <string name="about_idea_text" formatted="false">BookNest is a cozy home for your books: build your library, keep a reading diary, take notes and listen to narration. Everything you need for reading, without the fuss.</string>
+    <string name="about_idea_title" formatted="false">The idea</string>
+    <string name="about_limits_text" formatted="false">Google Drive and OneDrive are architectural providers only and aren’t configured in this build — no cloud sync is simulated. PDF has no search, narration or text reflow. Complex EPUB layouts and tables may be flattened to text. The system may pause automatic background narration. DRM circumvention is not supported.</string>
+    <string name="about_limits_title" formatted="false">Limitations</string>
+    <string name="about_privacy_text" formatted="false">Books, notes and statistics stay on your device. BookNest works offline and sends nothing without your involvement.</string>
+    <string name="about_privacy_title" formatted="false">Privacy</string>
+    <string name="about_thanks" formatted="false">Thank you for choosing BookNest for your books.</string>
+    <string name="about_title" formatted="false">About BookNest</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="add_review" formatted="false">Add a review</string>
+    <string name="alignment_center" formatted="false">Center</string>
+    <string name="alignment_justify" formatted="false">Justify</string>
+    <string name="alignment_start" formatted="false">Left</string>
+    <string name="annotation" formatted="false">Annotation</string>
+    <string name="any" formatted="false">Any</string>
+    <string name="app_name" formatted="false">BookNest</string>
+    <string name="appearance_auto_current">Currently: %1$s</string>
+    <string name="appearance_background_empty" formatted="false">Using the default artwork</string>
+    <string name="appearance_background_failed" formatted="false">Couldn’t update the library background</string>
+    <string name="appearance_background_note" formatted="false">The image stays on this device and appears only in your library.</string>
+    <string name="appearance_background_saved" formatted="false">Library background updated</string>
+    <string name="appearance_background_set" formatted="false">Custom image set</string>
+    <string name="appearance_choose_background" formatted="false">Choose image</string>
+    <string name="appearance_custom_background" formatted="false">Library background</string>
+    <string name="appearance_decoration_intensity" formatted="false">Decoration intensity</string>
+    <string name="appearance_extensible_note" formatted="false">Seasonal themes, textures and backgrounds can be changed at any time.</string>
+    <string name="appearance_intensity_note" formatted="false">How strongly seasonal patterns and background details show.</string>
+    <string name="appearance_preview" formatted="false">A reader’s corner</string>
+    <string name="appearance_preview_subtitle" formatted="false">This is how your library will look</string>
+    <string name="appearance_seasonal_switch" formatted="false">Seasonal appearance</string>
+    <string name="appearance_seasonal_switch_desc" formatted="false">Choose the season automatically or set it yourself.</string>
+    <string name="appearance_seasonal_title" formatted="false">Seasonal mood</string>
+    <string name="appearance_theme_choice" formatted="false">Seasonal theme</string>
+    <string name="appearance_title" formatted="false">Themes &amp; appearance</string>
+    <string name="apply" formatted="false">Apply</string>
+    <string name="back" formatted="false">Back</string>
+    <string name="backup_auto_item_title" formatted="false">Automatic backup</string>
+    <string name="backup_auto_note" formatted="false">Once a day, when the battery is not low.</string>
+    <string name="backup_auto_title" formatted="false">Automatic backups</string>
+    <string name="backup_confirm_action" formatted="false">Restore</string>
+    <string name="backup_confirm_title" formatted="false">Restore this backup?</string>
+    <string name="backup_confirm_warning" formatted="false">Your current library, notes and settings will be replaced by this backup.</string>
+    <string name="backup_create_action" formatted="false">Create backup</string>
+    <string name="backup_create_local_now" formatted="false">Back up now</string>
+    <string name="backup_create_title" formatted="false">Create a backup</string>
+    <string name="backup_created" formatted="false">Backup created</string>
+    <string name="backup_failed" formatted="false">Couldn’t create backup</string>
+    <string name="backup_include_files" formatted="false">Include book files</string>
+    <string name="backup_include_files_note" formatted="false">Covers, fonts and background are included too. The backup file will be larger.</string>
+    <string name="backup_internal_empty" formatted="false">No automatic backups yet</string>
+    <string name="backup_internal_title" formatted="false">On-device backups</string>
+    <string name="backup_intro_text" formatted="false">A backup saves your books, shelves, collections, notes, bookmarks and reading history in one file.</string>
+    <string name="backup_intro_title" formatted="false">Keep your library safe</string>
+    <string name="backup_invalid" formatted="false">This backup file is damaged or unsupported</string>
+    <string name="backup_last_at">Last backup: %1$s</string>
+    <string name="backup_never" formatted="false">No backup has been made yet</string>
+    <string name="backup_restore_from_file" formatted="false">Restore from file</string>
+    <string name="backup_restore_note" formatted="false">Your current data will be replaced by this backup. BookNest saves a safety copy first.</string>
+    <string name="backup_restored" formatted="false">Backup restored</string>
+    <string name="backup_safety_title" formatted="false">Safety copy</string>
+    <string name="backup_summary_books">Books: %1$d</string>
+    <string name="backup_summary_content">Bookmarks: %1$d · notes: %2$d · collections: %3$d · reading sessions: %4$d</string>
+    <string name="backup_summary_date">Created: %1$s</string>
+    <string name="backup_summary_files">Files: %1$d (%2$d MB)</string>
+    <string name="backup_summary_no_files" formatted="false">No book files included</string>
+    <string name="backup_title" formatted="false">Backup</string>
+    <string name="book_cover_content_description">Book cover for “%1$s”</string>
+    <string name="book_details" formatted="false">Book details</string>
+    <string name="book_not_found" formatted="false">Book not found</string>
+    <string name="bookmark_add_current" formatted="false">Add bookmark</string>
+    <string name="bookmark_chapter_fallback">Chapter %1$d</string>
+    <string name="bookmark_remove_current" formatted="false">Remove bookmark</string>
+    <string name="bookmarks_empty" formatted="false">No bookmarks yet. Add one and it will appear here.</string>
+    <string name="bookmarks_empty_all" formatted="false">Bookmarks you add while reading will appear here.</string>
+    <string name="bookmarks_empty_title" formatted="false">No bookmarks yet</string>
+    <string name="bookmarks_title" formatted="false">Bookmarks</string>
+    <string name="cancel" formatted="false">Cancel</string>
+    <string name="clear" formatted="false">Clear</string>
+    <string name="clear_impression" formatted="false">Clear review</string>
+    <string name="close" formatted="false">Close</string>
+    <string name="collection_cover_choose" formatted="false">Choose cover</string>
+    <string name="collection_create" formatted="false">Create collection</string>
+    <string name="collection_delete_text">Delete the collection “%1$s”? The books will stay in your library.</string>
+    <string name="collection_delete_title" formatted="false">Delete collection?</string>
+    <string name="collection_edit" formatted="false">Edit collection</string>
+    <string name="collection_edit_books" formatted="false">Choose books</string>
+    <string name="collection_empty_manual" formatted="false">Add books manually and they will appear in this collection.</string>
+    <string name="collection_empty_smart" formatted="false">No matching books yet. Adjust the selection rules.</string>
+    <string name="collection_empty_title" formatted="false">This collection is empty</string>
+    <string name="collection_favorite_scifi" formatted="false">Favorite sci-fi</string>
+    <string name="collection_manual" formatted="false">Manual</string>
+    <string name="collection_name" formatted="false">Collection name</string>
+    <string name="collection_name_hint" formatted="false">For example, “Evening reads”</string>
+    <string name="collection_no_books" formatted="false">No books in this collection yet</string>
+    <string name="collection_not_found" formatted="false">Collection not found</string>
+    <string name="collection_select_books" formatted="false">Select books</string>
+    <string name="collection_smart" formatted="false">Smart</string>
+    <string name="collection_smart_note" formatted="false">Books are chosen automatically by your rules.</string>
+    <string name="collections_authors_title" formatted="false">Authors</string>
+    <string name="collections_auto_empty" formatted="false">Add books with genres, authors or series and collections will appear here.</string>
+    <string name="collections_auto_subtitle" formatted="false">Automatic collections from your books</string>
+    <string name="collections_empty_text" formatted="false">Create a collection for any mood — or let smart rules pick the books for you.</string>
+    <string name="collections_empty_title" formatted="false">No collections yet</string>
+    <string name="collections_genres_title" formatted="false">Genres</string>
+    <string name="collections_series_title" formatted="false">Series</string>
+    <string name="collections_subtitle" formatted="false">Themed collections, genres, authors and series from your books.</string>
+    <string name="collections_tab_authors" formatted="false">Authors</string>
+    <string name="collections_tab_collections" formatted="false">Collections</string>
+    <string name="collections_tab_genres" formatted="false">Genres</string>
+    <string name="collections_tab_series" formatted="false">Series</string>
+    <string name="collections_title" formatted="false">Collections</string>
+    <string name="continue_reading" formatted="false">Continue reading</string>
+    <string name="continue_reading_action" formatted="false">Continue</string>
+    <string name="copy" formatted="false">Copy</string>
+    <string name="create" formatted="false">Create</string>
+    <string name="delete" formatted="false">Delete</string>
+    <string name="delete_book_text">“%1$s” will be removed from your library.</string>
+    <string name="delete_book_title" formatted="false">Delete book?</string>
+    <string name="delete_from_library" formatted="false">Remove from library</string>
+    <string name="delete_original_note" formatted="false">The original file on your device will not be deleted.</string>
+    <string name="delete_record_only" formatted="false">Library entry only</string>
+    <string name="delete_with_file" formatted="false">Also delete the file</string>
+    <string name="details_title" formatted="false">Details</string>
+    <string name="diary_edit_entry" formatted="false">Edit entry</string>
+    <string name="diary_empty_text" formatted="false">Add books to your library and your reading diary will come to life.</string>
+    <string name="diary_empty_title" formatted="false">Your diary is empty</string>
+    <string name="diary_finished_on">Finished on %1$s</string>
+    <string name="diary_hero_subtitle" formatted="false">The story of your books, ratings and impressions</string>
+    <string name="diary_hero_title" formatted="false">Reading diary</string>
+    <string name="diary_no_entries_text" formatted="false">Set a book’s status and leave a review — your entries will appear here.</string>
+    <string name="diary_no_entries_title" formatted="false">No entries yet</string>
+    <string name="diary_rating_label" formatted="false">Rating</string>
+    <string name="diary_review_label" formatted="false">Review</string>
+    <string name="diary_started_on">Started on %1$s</string>
+    <string name="diary_status_label" formatted="false">Status</string>
+    <string name="diary_tab_finished" formatted="false">Finished</string>
+    <string name="diary_tab_reading" formatted="false">Reading</string>
+    <string name="diary_tab_reviews" formatted="false">Reviews</string>
+    <string name="diary_tab_want" formatted="false">Want to read</string>
+    <string name="diary_title" formatted="false">Reading diary</string>
+    <string name="done" formatted="false">Done</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_seconds">%1$d s</string>
+    <string name="duration_zero" formatted="false">0 min</string>
+    <string name="edit" formatted="false">Edit</string>
+    <string name="edit_metadata" formatted="false">Edit book details</string>
+    <string name="edit_review" formatted="false">Edit review</string>
+    <string name="field_added" formatted="false">Added</string>
+    <string name="field_author" formatted="false">Author</string>
+    <string name="field_chapters" formatted="false">Chapters</string>
+    <string name="field_description" formatted="false">Description</string>
+    <string name="field_finished" formatted="false">Finished</string>
+    <string name="field_format" formatted="false">Format</string>
+    <string name="field_genres" formatted="false">Genres</string>
+    <string name="field_language" formatted="false">Language</string>
+    <string name="field_published" formatted="false">Published</string>
+    <string name="field_publisher" formatted="false">Publisher</string>
+    <string name="field_series" formatted="false">Series</string>
+    <string name="field_series_index" formatted="false">Book in series</string>
+    <string name="field_started" formatted="false">Started</string>
+    <string name="field_title" formatted="false">Title</string>
+    <string name="field_year" formatted="false">Year</string>
+    <string name="filter_all" formatted="false">All</string>
+    <string name="filter_favorite" formatted="false">Favorites</string>
+    <string name="filter_finished" formatted="false">Finished</string>
+    <string name="filter_reading" formatted="false">Reading</string>
+    <string name="filter_unstarted" formatted="false">Unstarted</string>
+    <string name="filter_want" formatted="false">Want to read</string>
+    <string name="finish_prompt_accept" formatted="false">Mark as finished</string>
+    <string name="finish_prompt_text">You’ve reached the end of “%1$s”. Finished?</string>
+    <string name="finish_prompt_title" formatted="false">Book finished</string>
+    <string name="font_import_failed" formatted="false">Couldn’t import font</string>
+    <string name="font_imported" formatted="false">Font imported</string>
+    <string name="font_mono" formatted="false">Monospace</string>
+    <string name="font_sans" formatted="false">Sans serif</string>
+    <string name="font_serif" formatted="false">Serif</string>
+    <string name="import_add" formatted="false">Add books</string>
+    <string name="import_added" formatted="false">Books added</string>
+    <string name="import_choose_files" formatted="false">Choose files</string>
+    <string name="import_choose_files_desc" formatted="false">One or more books from your device</string>
+    <string name="import_choose_folder" formatted="false">Choose folder</string>
+    <string name="import_choose_folder_desc" formatted="false">Find books in all subfolders</string>
+    <string name="import_count">%1$d of %2$d</string>
+    <string name="import_duplicates" formatted="false">Already in your library</string>
+    <string name="import_error_corrupted" formatted="false">file is damaged or has an unsupported structure</string>
+    <string name="import_error_empty" formatted="false">no text found in the book</string>
+    <string name="import_error_io" formatted="false">couldn’t read the file</string>
+    <string name="import_error_unknown" formatted="false">unknown error</string>
+    <string name="import_error_unsupported" formatted="false">format is not supported</string>
+    <string name="import_failed" formatted="false">Couldn’t import</string>
+    <string name="import_finished" formatted="false">Import complete</string>
+    <string name="import_in_progress" formatted="false">Importing books</string>
+    <string name="import_samples" formatted="false">Sample books</string>
+    <string name="import_samples_desc" formatted="false">A small collection to explore the app</string>
+    <string name="import_sheet_text" formatted="false">Where would you like to add books from?</string>
+    <string name="import_sheet_title" formatted="false">Add books to your library</string>
+    <string name="import_stage_copying" formatted="false">Copying file…</string>
+    <string name="import_stage_parsing" formatted="false">Reading the book and extracting metadata…</string>
+    <string name="import_stage_saving" formatted="false">Saving to your library…</string>
+    <string name="import_stage_scanning" formatted="false">Looking for books in the folder…</string>
+    <string name="import_stage_waiting" formatted="false">Preparing…</string>
+    <string name="import_summary">Added: %1$d · duplicates: %2$d · errors: %3$d</string>
+    <string name="in_favorites" formatted="false">In favorites</string>
+    <string name="language_english" formatted="false">English</string>
+    <string name="language_english_desc" formatted="false">English interface language</string>
+    <string name="language_russian" formatted="false">Русский</string>
+    <string name="language_russian_desc" formatted="false">Russian interface language</string>
+    <string name="language_ukrainian" formatted="false">Українська</string>
+    <string name="language_ukrainian_desc" formatted="false">Ukrainian interface language</string>
+    <string name="later" formatted="false">Later</string>
+    <string name="library_empty_text" formatted="false">Add books from your device or start with samples — your collection will appear here.</string>
+    <string name="library_empty_title" formatted="false">Your library is empty</string>
+    <string name="library_hero_greeting" formatted="false">Hello, reader!</string>
+    <string name="library_hero_subtitle" formatted="false">What shall we read today?</string>
+    <string name="library_no_matches_filter" formatted="false">No books match this filter.</string>
+    <string name="library_no_matches_search" formatted="false">Try a different search or check the spelling.</string>
+    <string name="library_no_matches_title" formatted="false">Nothing found</string>
+    <string name="menu_open" formatted="false">Open menu</string>
+    <string name="move_down" formatted="false">Move down</string>
+    <string name="move_up" formatted="false">Move up</string>
+    <string name="my_impression" formatted="false">My review</string>
+    <string name="my_library_with_count">My library · %1$d</string>
+    <string name="nav_about" formatted="false">About</string>
+    <string name="nav_appearance" formatted="false">Themes &amp; appearance</string>
+    <string name="nav_backup" formatted="false">Backup</string>
+    <string name="nav_collections" formatted="false">Collections</string>
+    <string name="nav_diary" formatted="false">Reading diary</string>
+    <string name="nav_diary_short" formatted="false">Diary</string>
+    <string name="nav_library" formatted="false">Library</string>
+    <string name="nav_settings" formatted="false">Settings</string>
+    <string name="nav_stats" formatted="false">Statistics</string>
+    <string name="nav_sync" formatted="false">Sync</string>
+    <string name="next" formatted="false">Next</string>
+    <string name="no_description" formatted="false">No description yet.</string>
+    <string name="no_review_yet" formatted="false">You haven’t written a review yet.</string>
+    <string name="notes_chapter_position">Chapter %1$d</string>
+    <string name="notes_edit_title" formatted="false">Edit note</string>
+    <string name="notes_empty_text" formatted="false">Highlight text in a book and add a note — it will appear here.</string>
+    <string name="notes_empty_title" formatted="false">No notes yet</string>
+    <string name="notes_export" formatted="false">Export notes</string>
+    <string name="notes_export_empty" formatted="false">Nothing here yet</string>
+    <string name="notes_export_failed" formatted="false">Couldn’t export notes</string>
+    <string name="notes_export_heading" formatted="false">BookNest notes &amp; bookmarks</string>
+    <string name="notes_exported" formatted="false">Notes exported</string>
+    <string name="notes_for_book">Notes for “%1$s”</string>
+    <string name="notes_open_in_book" formatted="false">Open in book</string>
+    <string name="notes_tab_bookmarks">Bookmarks · %1$d</string>
+    <string name="notes_tab_notes">Notes · %1$d</string>
+    <string name="notes_title" formatted="false">Notes &amp; bookmarks</string>
+    <string name="notes_with_count">Notes · %1$d</string>
+    <string name="onboarding_books_added">Books added: %1$d</string>
+    <string name="onboarding_books_note" formatted="false">You can add more books later from files or folders.</string>
+    <string name="onboarding_books_text" formatted="false">Choose files, a whole folder, or start with a small set of samples.</string>
+    <string name="onboarding_books_title" formatted="false">Let’s add some books</string>
+    <string name="onboarding_language_later" formatted="false">You can change the language later in Settings.</string>
+    <string name="onboarding_language_text" formatted="false">Choose your interface language — you can always change it in Settings.</string>
+    <string name="onboarding_language_title" formatted="false">App language</string>
+    <string name="onboarding_preview_text" formatted="false">Cozy begins with the first page. Adjust the font and layout until reading feels just right.</string>
+    <string name="onboarding_preview_title" formatted="false">A small beginning</string>
+    <string name="onboarding_reading_text" formatted="false">Choose a font size, typeface and page theme — you can change them all later.</string>
+    <string name="onboarding_reading_title" formatted="false">Make reading yours</string>
+    <string name="onboarding_seasonal_text" formatted="false">BookNest can change its look with the seasons. Turn this on now, or come back to it later.</string>
+    <string name="onboarding_seasonal_title" formatted="false">Add a little seasonal cozy</string>
+    <string name="onboarding_start" formatted="false">Start reading</string>
+    <string name="onboarding_step">Step %1$d of %2$d</string>
+    <string name="onboarding_theme_text" formatted="false">Pick an app theme. Light for daytime, dark for evening, or let the system decide.</string>
+    <string name="onboarding_theme_title" formatted="false">Set the mood</string>
+    <string name="open_library" formatted="false">Open library</string>
+    <string name="organize" formatted="false">Organize</string>
+    <string name="organize_collections" formatted="false">Collections</string>
+    <string name="organize_no_collections" formatted="false">No collections yet. Create some in Collections.</string>
+    <string name="organize_shelves" formatted="false">Shelves</string>
+    <string name="organize_smart_note" formatted="false">Smart collections add books automatically, based on your rules.</string>
+    <string name="organize_title" formatted="false">Organize this book</string>
+    <string name="page_turn_curl" formatted="false">Page curl</string>
+    <string name="page_turn_none" formatted="false">None</string>
+    <string name="page_turn_scroll" formatted="false">Scroll</string>
+    <string name="page_turn_slide" formatted="false">Slide</string>
+    <string name="pdf_page_error" formatted="false">Couldn’t display this PDF page.</string>
+    <string name="percent_short">%1$d%%</string>
+    <string name="period_all" formatted="false">All time</string>
+    <string name="period_day" formatted="false">Day</string>
+    <string name="period_month" formatted="false">Month</string>
+    <string name="period_week" formatted="false">Week</string>
+    <string name="period_year" formatted="false">Year</string>
+    <string name="rating_star_description">Rating %1$d out of 5</string>
+    <string name="read_again" formatted="false">Read again</string>
+    <string name="reader_appearance" formatted="false">Appearance</string>
+    <string name="reader_bookmarks" formatted="false">Bookmarks</string>
+    <string name="reader_brightness" formatted="false">Brightness</string>
+    <string name="reader_highlight_color" formatted="false">Highlight color</string>
+    <string name="reader_illustration_marker" formatted="false">Illustration</string>
+    <string name="reader_listen" formatted="false">Listen</string>
+    <string name="reader_more" formatted="false">More</string>
+    <string name="reader_more_title" formatted="false">Reading settings</string>
+    <string name="reader_night_mode" formatted="false">Night mode</string>
+    <string name="reader_night_mode_desc" formatted="false">A warm page for reading in the dark.</string>
+    <string name="reader_note_hint" formatted="false">Add a note…</string>
+    <string name="reader_page_number_sample" formatted="false">Page 12</string>
+    <string name="reader_page_of">Page %1$d of %2$d</string>
+    <string name="reader_page_turn_mode" formatted="false">Page-turn style</string>
+    <string name="reader_panel_elements" formatted="false">Panel elements</string>
+    <string name="reader_search_in_book" formatted="false">Search this book</string>
+    <string name="reader_select_text" formatted="false">Select text</string>
+    <string name="reader_select_text_hint" formatted="false">Press and hold, then drag</string>
+    <string name="reader_show_battery" formatted="false">Show battery</string>
+    <string name="reader_show_chapter" formatted="false">Show chapter</string>
+    <string name="reader_show_clock" formatted="false">Show clock</string>
+    <string name="reader_toc" formatted="false">Contents</string>
+    <string name="reading_alignment" formatted="false">Text alignment</string>
+    <string name="reading_animation_speed" formatted="false">Animation speed</string>
+    <string name="reading_brightness" formatted="false">Brightness</string>
+    <string name="reading_contrast" formatted="false">Contrast</string>
+    <string name="reading_custom_bg" formatted="false">Background color</string>
+    <string name="reading_custom_text_color" formatted="false">Text color</string>
+    <string name="reading_custom_theme" formatted="false">Custom theme</string>
+    <string name="reading_font" formatted="false">Font</string>
+    <string name="reading_font_section" formatted="false">Text</string>
+    <string name="reading_font_size" formatted="false">Font size</string>
+    <string name="reading_font_weight" formatted="false">Font weight</string>
+    <string name="reading_import_font" formatted="false">Import font</string>
+    <string name="reading_import_font_note" formatted="false">TTF and OTF fonts are supported. Imported files stay on this device.</string>
+    <string name="reading_keep_screen_on" formatted="false">Keep screen on</string>
+    <string name="reading_letter_spacing" formatted="false">Letter spacing</string>
+    <string name="reading_line_height" formatted="false">Line spacing</string>
+    <string name="reading_margin" formatted="false">Page margins</string>
+    <string name="reading_my_theme_default" formatted="false">My theme</string>
+    <string name="reading_my_themes" formatted="false">My themes</string>
+    <string name="reading_night_from" formatted="false">From</string>
+    <string name="reading_night_note" formatted="false">The warm tint softens the page in night mode. Brightness changes only within the app, without changing your device’s brightness settings.</string>
+    <string name="reading_night_schedule" formatted="false">Night schedule</string>
+    <string name="reading_night_schedule_desc" formatted="false">Turn on night mode automatically at the times you set.</string>
+    <string name="reading_night_section" formatted="false">Night mode</string>
+    <string name="reading_night_to" formatted="false">To</string>
+    <string name="reading_night_warmth" formatted="false">Warm tint</string>
+    <string name="reading_page_section" formatted="false">Page</string>
+    <string name="reading_page_turn_mode" formatted="false">Page-turn style</string>
+    <string name="reading_paragraph_indent" formatted="false">First-line indent</string>
+    <string name="reading_paragraph_spacing" formatted="false">Paragraph spacing</string>
+    <string name="reading_reset" formatted="false">Reset reading settings</string>
+    <string name="reading_save_theme" formatted="false">Save theme</string>
+    <string name="reading_settings_title" formatted="false">Reading settings</string>
+    <string name="reading_status" formatted="false">Reading status</string>
+    <string name="reading_tap_zones" formatted="false">Tap zones</string>
+    <string name="reading_tap_zones_note" formatted="false">Left goes back, right goes forward, center opens the menu.</string>
+    <string name="reading_texture" formatted="false">Texture</string>
+    <string name="reading_theme" formatted="false">Page theme</string>
+    <string name="reading_turning_section" formatted="false">Page turning</string>
+    <string name="rename" formatted="false">Rename</string>
+    <string name="restore" formatted="false">Restore</string>
+    <string name="review_hint" formatted="false">Share your thoughts about this book…</string>
+    <string name="review_title" formatted="false">Your review</string>
+    <string name="rule_any" formatted="false">Any books</string>
+    <string name="rule_author_short">Author: %1$s</string>
+    <string name="rule_genre_short">Genre: %1$s</string>
+    <string name="rule_rating_short">Rating %1$d+</string>
+    <string name="save" formatted="false">Save</string>
+    <string name="save_note" formatted="false">Save note</string>
+    <string name="search_close" formatted="false">Close search</string>
+    <string name="search_in_book_description" formatted="false">Type a word or phrase to find matches in the book.</string>
+    <string name="search_in_book_hint" formatted="false">Search this book</string>
+    <string name="search_library_hint" formatted="false">Search library</string>
+    <string name="search_matches_count">Matches: %1$d</string>
+    <string name="search_no_matches">No matches for “%1$s”.</string>
+    <string name="search_open" formatted="false">Open search</string>
+    <string name="season_auto" formatted="false">Auto</string>
+    <string name="season_autumn" formatted="false">Autumn</string>
+    <string name="season_christmas" formatted="false">Christmas</string>
+    <string name="season_halloween" formatted="false">Halloween</string>
+    <string name="season_new_year" formatted="false">New Year</string>
+    <string name="season_spring" formatted="false">Spring</string>
+    <string name="season_summer" formatted="false">Summer</string>
+    <string name="season_valentine" formatted="false">Valentine’s Day</string>
+    <string name="season_winter" formatted="false">Winter</string>
+    <string name="series_with_index">Series: %1$s%2$s</string>
+    <string name="settings_about_subtitle" formatted="false">The idea, formats and limitations</string>
+    <string name="settings_app_theme" formatted="false">App theme</string>
+    <string name="settings_appearance_subtitle" formatted="false">Seasonal themes, textures and backgrounds</string>
+    <string name="settings_backup_subtitle" formatted="false">Backup &amp; restore</string>
+    <string name="settings_delete_all" formatted="false">Delete all data</string>
+    <string name="settings_delete_all_confirm" formatted="false">Delete everything</string>
+    <string name="settings_delete_all_text">Books in your library: %1$d. All app data — books, notes, bookmarks, shelves, collections, reading history and settings — will be permanently deleted. Original files on your device will stay.</string>
+    <string name="settings_delete_all_title" formatted="false">Delete all data?</string>
+    <string name="settings_group_about" formatted="false">About</string>
+    <string name="settings_group_appearance" formatted="false">Reading &amp; appearance</string>
+    <string name="settings_group_data" formatted="false">Data</string>
+    <string name="settings_group_language" formatted="false">Language</string>
+    <string name="settings_group_theme" formatted="false">Theme</string>
+    <string name="settings_privacy_note" formatted="false">Books, notes and settings stay on your device. BookNest works offline and sends nothing without your involvement.</string>
+    <string name="settings_reading_subtitle">%1$s · %2$d sp</string>
+    <string name="settings_sync_subtitle" formatted="false">Manual sync via a folder you choose — no cloud</string>
+    <string name="settings_title" formatted="false">Settings</string>
+    <string name="share_book" formatted="false">Share book</string>
+    <string name="share_line_author">Author: %1$s</string>
+    <string name="share_line_progress">Progress: %1$d%%</string>
+    <string name="share_line_rating">Rating: %1$d out of 5</string>
+    <string name="share_line_signature" formatted="false">— Reading with BookNest</string>
+    <string name="share_line_status">Status: %1$s</string>
+    <string name="share_line_title">“%1$s”</string>
+    <string name="shelf_add_books" formatted="false">Add books</string>
+    <string name="shelf_add_no_books" formatted="false">There are no books in your library yet — add some first.</string>
+    <string name="shelf_classics" formatted="false">Classics</string>
+    <string name="shelf_clear_text">Clear the shelf “%1$s”? Your books will stay in your library.</string>
+    <string name="shelf_clear_title" formatted="false">Clear shelf?</string>
+    <string name="shelf_create" formatted="false">Create shelf</string>
+    <string name="shelf_delete_text">Delete the shelf “%1$s”? Your books will stay in your library.</string>
+    <string name="shelf_delete_title" formatted="false">Delete shelf?</string>
+    <string name="shelf_empty" formatted="false">This shelf is empty</string>
+    <string name="shelf_empty_detail" formatted="false">Add some books and they’ll appear on this shelf.</string>
+    <string name="shelf_fantasy" formatted="false">Fantasy</string>
+    <string name="shelf_favorites" formatted="false">Favorites</string>
+    <string name="shelf_name_hint" formatted="false">Shelf name</string>
+    <string name="shelf_not_found" formatted="false">Shelf not found</string>
+    <string name="shelf_open" formatted="false">Open shelf</string>
+    <string name="shelf_remove_book" formatted="false">Remove from shelf</string>
+    <string name="shelf_rename" formatted="false">Rename shelf</string>
+    <string name="shelf_reorder_hint" formatted="false">Use the arrows to move books up or down.</string>
+    <string name="shelf_scifi" formatted="false">Sci-fi</string>
+    <string name="shelf_style" formatted="false">Shelf style</string>
+    <string name="shelf_style_classic" formatted="false">Classic</string>
+    <string name="shelf_style_dark" formatted="false">Dark wood</string>
+    <string name="shelf_style_glass" formatted="false">Glass</string>
+    <string name="shelf_style_light" formatted="false">Light wood</string>
+    <string name="shelf_style_minimal" formatted="false">Minimal</string>
+    <string name="shelves_empty_text" formatted="false">Create your first shelf and arrange your favorite books on it.</string>
+    <string name="shelves_empty_title" formatted="false">No shelves yet</string>
+    <string name="shelves_subtitle" formatted="false">Arrange your books on shelves, just like in a cozy home library.</string>
+    <string name="shelves_title" formatted="false">Shelves</string>
+    <string name="smart_author" formatted="false">Author</string>
+    <string name="smart_favorite_only" formatted="false">Favorites only</string>
+    <string name="smart_genre" formatted="false">Genre</string>
+    <string name="smart_min_rating" formatted="false">Minimum rating</string>
+    <string name="smart_rules_note" formatted="false">A book joins the collection when it matches every rule you set.</string>
+    <string name="smart_rules_title" formatted="false">Selection rules</string>
+    <string name="smart_status" formatted="false">Status</string>
+    <string name="sort_added" formatted="false">Date added</string>
+    <string name="sort_author" formatted="false">Author</string>
+    <string name="sort_last_opened" formatted="false">Last opened</string>
+    <string name="sort_prefix">Sort: %1$s</string>
+    <string name="sort_progress" formatted="false">Progress</string>
+    <string name="sort_rating" formatted="false">Rating</string>
+    <string name="sort_series" formatted="false">Series</string>
+    <string name="sort_size" formatted="false">File size</string>
+    <string name="sort_title" formatted="false">Title</string>
+    <string name="start_prompt_accept" formatted="false">Mark as reading</string>
+    <string name="start_prompt_text">You’ve opened “%1$s”. Mark it as reading?</string>
+    <string name="start_prompt_title" formatted="false">Start reading?</string>
+    <string name="start_reading" formatted="false">Start reading</string>
+    <string name="stats_activity" formatted="false">Activity</string>
+    <string name="stats_activity_last_7_days" formatted="false">Activity over the last 7 days</string>
+    <string name="stats_average_rating" formatted="false">Average rating</string>
+    <string name="stats_avg_session">Average: %1$s</string>
+    <string name="stats_finished_by_month" formatted="false">Finished by month</string>
+    <string name="stats_finished_for_period" formatted="false">Finished</string>
+    <string name="stats_less" formatted="false">Less</string>
+    <string name="stats_more" formatted="false">More</string>
+    <string name="stats_no_data" formatted="false">No data yet</string>
+    <string name="stats_rated_books">Rated books: %1$d</string>
+    <string name="stats_reading_time" formatted="false">Reading time</string>
+    <string name="stats_sessions_count">Sessions: %1$d</string>
+    <string name="stats_streak" formatted="false">Day streak</string>
+    <string name="stats_title" formatted="false">Statistics</string>
+    <string name="stats_top_authors" formatted="false">Top authors</string>
+    <string name="stats_top_genres" formatted="false">Top genres</string>
+    <string name="stats_total_books" formatted="false">Total books</string>
+    <string name="stats_total_subtitle" formatted="false">In your library</string>
+    <string name="status_finished" formatted="false">Finished</string>
+    <string name="status_finished_short" formatted="false">Done</string>
+    <string name="status_reading" formatted="false">Reading</string>
+    <string name="status_want" formatted="false">Want to read</string>
+    <string name="sync_applied" formatted="false">Sync complete</string>
+    <string name="sync_apply" formatted="false">Apply</string>
+    <string name="sync_choose_folder" formatted="false">Choose folder</string>
+    <string name="sync_cloud_note" formatted="false">Google Drive and OneDrive are placeholders only for now: they need a real OAuth client configuration, which this build doesn’t have. So the cloud services are disabled, while offline folder sync works.</string>
+    <string name="sync_cloud_title" formatted="false">Cloud services</string>
+    <string name="sync_conflict_position" formatted="false">Reading position</string>
+    <string name="sync_conflicts_title">Reading position conflicts: %1$d</string>
+    <string name="sync_dialog_note" formatted="false">New books from the folder will be added. Notes, bookmarks and reading sessions are merged; settings stay unchanged.</string>
+    <string name="sync_dialog_summary">In library: %1$d · in folder: %2$d · new: %3$d</string>
+    <string name="sync_dialog_title" formatted="false">Sync check</string>
+    <string name="sync_export" formatted="false">Export</string>
+    <string name="sync_exported" formatted="false">Data saved to the folder</string>
+    <string name="sync_folder_not_selected" formatted="false">No folder selected</string>
+    <string name="sync_folder_title" formatted="false">Sync folder</string>
+    <string name="sync_how_text" formatted="false">BookNest compares the books in the folder with your library and flags reading position conflicts. New books are added and notes, bookmarks and reading sessions are merged. Settings aren’t transferred.</string>
+    <string name="sync_how_title" formatted="false">How it works</string>
+    <string name="sync_include_files" formatted="false">Include book files</string>
+    <string name="sync_include_files_note" formatted="false">Covers, fonts and background are included too. The sync file will be larger.</string>
+    <string name="sync_inspect" formatted="false">Check</string>
+    <string name="sync_intro_text" formatted="false">Choose a folder shared across your devices. Save your data to it on one device, then inspect and apply the changes on another.</string>
+    <string name="sync_intro_title" formatted="false">Folder sync</string>
+    <string name="sync_invalid_file" formatted="false">The sync file is damaged or unsupported</string>
+    <string name="sync_keep_local">Here: %1$d%%</string>
+    <string name="sync_no_conflicts" formatted="false">No reading position conflicts.</string>
+    <string name="sync_not_configured" formatted="false">Not configured</string>
+    <string name="sync_offline_note" formatted="false">Works without internet or an account</string>
+    <string name="sync_take_remote">In folder: %1$d%%</string>
+    <string name="sync_title" formatted="false">Sync</string>
+    <string name="tab_collections" formatted="false">Collections</string>
+    <string name="tab_library" formatted="false">Library</string>
+    <string name="tab_shelves" formatted="false">Shelves</string>
+    <string name="tagline" formatted="false">Your personal library</string>
+    <string name="tap_zones_balanced" formatted="false">Balanced</string>
+    <string name="tap_zones_left" formatted="false">Left hand</string>
+    <string name="tap_zones_right" formatted="false">Right hand</string>
+    <string name="theme_dark" formatted="false">Dark</string>
+    <string name="theme_light" formatted="false">Light</string>
+    <string name="theme_system" formatted="false">System</string>
+    <string name="to_favorites" formatted="false">Add to favorites</string>
+    <string name="toc_title" formatted="false">Contents</string>
+    <string name="tts_audio_focus_error" formatted="false">Couldn’t start playback: another app is using audio.</string>
+    <string name="tts_background_note" formatted="false">Narration keeps playing with the screen off. You can control it from the notification.</string>
+    <string name="tts_channel_description" formatted="false">Narration controls and playback progress.</string>
+    <string name="tts_channel_name" formatted="false">Book narration</string>
+    <string name="tts_choose_voice" formatted="false">Choose voice</string>
+    <string name="tts_init_error" formatted="false">Couldn’t start text-to-speech</string>
+    <string name="tts_next" formatted="false">Next paragraph</string>
+    <string name="tts_no_text" formatted="false">This book has no text to narrate</string>
+    <string name="tts_no_voices" formatted="false">No voices available. Install voice data in your system settings.</string>
+    <string name="tts_notification_progress">Paragraph %1$d of %2$d</string>
+    <string name="tts_notification_title" formatted="false">Narration</string>
+    <string name="tts_pause" formatted="false">Pause</string>
+    <string name="tts_pdf_unsupported" formatted="false">Narration isn’t available for PDF</string>
+    <string name="tts_pitch" formatted="false">Pitch</string>
+    <string name="tts_playback_error" formatted="false">Couldn’t narrate the text</string>
+    <string name="tts_preparing" formatted="false">Preparing…</string>
+    <string name="tts_previous" formatted="false">Previous paragraph</string>
+    <string name="tts_progress">Paragraph %1$d of %2$d</string>
+    <string name="tts_ready" formatted="false">Ready to narrate</string>
+    <string name="tts_resume" formatted="false">Resume</string>
+    <string name="tts_sleep_10" formatted="false">10 min</string>
+    <string name="tts_sleep_15" formatted="false">15 min</string>
+    <string name="tts_sleep_30" formatted="false">30 min</string>
+    <string name="tts_sleep_5" formatted="false">5 min</string>
+    <string name="tts_sleep_60" formatted="false">60 min</string>
+    <string name="tts_sleep_custom" formatted="false">Custom time</string>
+    <string name="tts_sleep_minutes" formatted="false">Minutes</string>
+    <string name="tts_sleep_off" formatted="false">Off</string>
+    <string name="tts_sleep_remaining">%1$d min left</string>
+    <string name="tts_sleep_timer" formatted="false">Sleep timer</string>
+    <string name="tts_speed" formatted="false">Speed</string>
+    <string name="tts_stop" formatted="false">Stop</string>
+    <string name="tts_title" formatted="false">Narration</string>
+    <string name="tts_unavailable_title" formatted="false">Narration unavailable</string>
+    <string name="tts_voice" formatted="false">Voice</string>
+    <string name="tts_voices_loading" formatted="false">Loading voices…</string>
+    <string name="unknown_author" formatted="false">Unknown author</string>
+    <string name="unknown_book" formatted="false">Unknown book</string>
+    <string name="unknown_file" formatted="false">Unnamed file</string>
+    <string name="unknown_genre" formatted="false">No genre</string>
+    <string name="unknown_series" formatted="false">No series</string>
+    <string name="view_grid" formatted="false">Grid view</string>
+    <string name="view_list" formatted="false">List view</string>
+    <plurals name="books_count">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
+    <plurals name="days_count">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="tts_text_title" formatted="false">Book text</string>
+    <string name="tts_settings_title" formatted="false">Voice &amp; timer</string>
+    <string name="tts_text_settings_title" formatted="false">Text on screen</string>
+    <string name="tts_volume_zero_error" formatted="false">Media volume is zero. Raise the volume and tap Resume.</string>
+    <string name="tts_language_unavailable">No voice found for “%1$s”. Choose another voice or install TTS voice data.</string>
+    <string name="reader_text_layout" formatted="false">Margins &amp; spacing</string>
+    <string name="tts_page_loading" formatted="false">Page…</string>
+    <string name="reading_hyphenation" formatted="false">Word hyphenation</string>
+    <string name="reading_hyphenation_desc" formatted="false">Automatically hyphenate words. Works together with justified text.</string>
+    <string name="diary_sections_title" formatted="false">Diary sections</string>
+    <string name="diary_goals" formatted="false">Reading goals</string>
+    <string name="diary_history" formatted="false">Reading history</string>
+    <string name="diary_notes_quotes" formatted="false">Notes &amp; quotes</string>
+    <string name="diary_notes_tab" formatted="false">Notes</string>
+    <string name="diary_quotes_tab" formatted="false">Quotes</string>
+    <string name="diary_import_reader" formatted="false">Import from “Reader Diary”</string>
+    <string name="diary_goal_result">Results for %1$d</string>
+    <string name="diary_goal_books_read" formatted="false">Books read</string>
+    <string name="diary_goal_pages_read" formatted="false">Pages read</string>
+    <string name="diary_goal_time_read" formatted="false">Reading time</string>
+    <string name="diary_goal_reached" formatted="false">Goal reached — congratulations!</string>
+    <string name="diary_goal_reached_text" formatted="false">Great result. Set a new goal or keep this one and keep going.</string>
+    <string name="diary_goal_progress" formatted="false">Current progress</string>
+    <string name="diary_goal_books" formatted="false">Books</string>
+    <string name="diary_goal_pages" formatted="false">Pages</string>
+    <string name="diary_goal_of">%1$d of %2$d</string>
+    <string name="diary_goal_edit">Goal for %1$d</string>
+    <string name="diary_goal_edit_hint" formatted="false">Fill in what matters to you. An empty field means no target for that metric.</string>
+    <string name="diary_goal_books_hint" formatted="false">Number of books this year</string>
+    <string name="diary_goal_pages_hint" formatted="false">Number of pages this year</string>
+    <string name="diary_goal_personal_hint" formatted="false">Personal goal</string>
+    <string name="diary_goal_personal_placeholder" formatted="false">For example: read 20 minutes every evening</string>
+    <string name="diary_goal_save" formatted="false">Save goal</string>
+    <string name="diary_goal_saved" formatted="false">Goal saved</string>
+    <string name="diary_goal_error_one" formatted="false">Fill in at least one goal</string>
+    <string name="diary_goal_error_positive" formatted="false">Values must be greater than zero</string>
+    <string name="diary_history_sessions" formatted="false">Sessions</string>
+    <string name="diary_history_progress" formatted="false">Progress</string>
+    <string name="diary_history_no_sessions" formatted="false">No sessions yet</string>
+    <string name="diary_history_no_sessions_desc" formatted="false">Read books — sessions and time will appear here automatically.</string>
+    <string name="diary_history_no_progress" formatted="false">No progress history yet</string>
+    <string name="diary_history_no_progress_desc" formatted="false">Open books in the reader — the page timeline will appear here.</string>
+    <string name="diary_history_book_deleted" formatted="false">Book deleted</string>
+    <string name="diary_history_time" formatted="false">Time</string>
+    <string name="diary_history_pages" formatted="false">Pages</string>
+    <string name="diary_history_session_of" formatted="false">Reading session</string>
+    <string name="diary_history_progress_on" formatted="false">Reading progress</string>
+    <string name="diary_note_add" formatted="false">Add note</string>
+    <string name="diary_quote_add" formatted="false">Add quote</string>
+    <string name="diary_note_edit" formatted="false">Edit note</string>
+    <string name="diary_quote_edit" formatted="false">Edit quote</string>
+    <string name="diary_entry_book" formatted="false">Book</string>
+    <string name="diary_entry_choose_book" formatted="false">Choose a book</string>
+    <string name="diary_entry_text" formatted="false">Text</string>
+    <string name="diary_entry_page" formatted="false">Page</string>
+    <string name="diary_entry_chapter" formatted="false">Chapter</string>
+    <string name="diary_entry_page_optional" formatted="false">Page (optional)</string>
+    <string name="diary_entry_chapter_optional" formatted="false">Chapter (optional)</string>
+    <string name="diary_entry_required" formatted="false">Enter text and choose a book</string>
+    <string name="diary_notes_empty" formatted="false">No notes yet</string>
+    <string name="diary_notes_empty_desc" formatted="false">Add thoughts about a book — they stay in your diary.</string>
+    <string name="diary_quotes_empty" formatted="false">No quotes yet</string>
+    <string name="diary_quotes_empty_desc" formatted="false">Save your favourite lines from books.</string>
+    <string name="diary_quote_copy" formatted="false">Copy quote</string>
+    <string name="diary_quote_copied" formatted="false">Quote copied</string>
+    <string name="diary_copy" formatted="false">Copy</string>
+    <string name="diary_edit" formatted="false">Edit</string>
+    <string name="diary_delete_entry_title" formatted="false">Delete entry?</string>
+    <string name="diary_delete_entry_text" formatted="false">The entry will be removed from the diary.</string>
+    <string name="diary_page_unknown" formatted="false">Page not specified</string>
+    <string name="diary_import_done">Import complete: books %1$d, notes %2$d, quotes %3$d, sessions %4$d, goals %5$d</string>
+    <string name="diary_import_error">Import failed: %1$s</string>
+    <string name="diary_import_no_data" formatted="false">No Reader Diary data found in the selected file</string>
+    <string name="diary_import_title" formatted="false">Import from Reader Diary</string>
+    <string name="diary_import_desc" formatted="false">Choose a .json or .zip backup created by the standalone Reader Diary app. Books, covers, reviews, notes, quotes, sessions and goals will be added to BookNest.</string>
+    <string name="diary_import_start" formatted="false">Import</string>
+    <string name="diary_import_in_progress" formatted="false">Importing…</string>
+    <string name="diary_import_close" formatted="false">Close</string>
+    <string name="diary_import_no_files" formatted="false">The file contains no books or diary records</string>
+    <string name="diary_only_no_file" formatted="false">No book file — imported diary record</string>
+    <string name="diary_cleanup_imported">Remove books without files (%1$d)</string>
+    <string name="diary_cleanup_title" formatted="false">Remove imported books without files?</string>
+    <string name="diary_cleanup_text" formatted="false">Only records created by import that have no book file will be removed. Their notes, quotes, sessions and progress will also be deleted. BookNest books with files are not affected.</string>
+    <string name="diary_cleanup_done">Removed file-less books: %1$d</string>
+    <string name="attach_file" formatted="false">Attach book file</string>
+    <string name="attach_file_busy" formatted="false">Attaching file…</string>
+    <string name="attach_file_hint" formatted="false">FB2, EPUB, TXT, HTML, DOCX and PDF are supported. Status, review, notes, quotes and history are kept.</string>
+    <string name="attach_file_success">File attached to “%1$s”</string>
+    <string name="attach_file_merged">The file is already in the library — the diary record was merged into “%1$s”</string>
+    <string name="attach_file_error">Could not attach the file: %1$s</string>
+    <string name="attach_file_duplicate">Could not merge: the file already belongs to “%1$s”</string>
+</resources>

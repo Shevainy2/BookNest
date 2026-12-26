@@ -1,0 +1,662 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_formats_text" formatted="false">Підтримуються FB2, FB2.ZIP, EPUB, TXT, HTML, DOCX і PDF. PDF відкривається посторінково, без переформатування тексту та пошуку. Формати MOBI й AZW3 не підтримуються.</string>
+    <string name="about_formats_title" formatted="false">Підтримувані формати</string>
+    <string name="about_idea_text" formatted="false">BookNest — затишне місце для ваших книг: збирайте бібліотеку, ведіть читацький щоденник, робіть нотатки й слухайте озвучування. Усе важливе для читання — в одному застосунку, без зайвої метушні.</string>
+    <string name="about_idea_title" formatted="false">Ідея</string>
+    <string name="about_limits_text" formatted="false">Google Drive і OneDrive реалізовано лише архітектурно й не налаштовано в цій збірці — синхронізація з ними не імітується. Для PDF недоступні пошук, озвучування та переформатування тексту. Складні макети й таблиці EPUB можуть спрощуватися до тексту. Система може призупиняти автоматичне озвучування у фоні. Обхід DRM не підтримується.</string>
+    <string name="about_limits_title" formatted="false">Обмеження</string>
+    <string name="about_privacy_text" formatted="false">Книги, нотатки й статистика зберігаються на пристрої. BookNest працює без інтернету й нічого не надсилає без вашої участі.</string>
+    <string name="about_privacy_title" formatted="false">Приватність</string>
+    <string name="about_thanks" formatted="false">Дякуємо, що обираєте BookNest для своїх книг.</string>
+    <string name="about_title" formatted="false">Про BookNest</string>
+    <string name="about_version">Версія %1$s</string>
+    <string name="add_review" formatted="false">Додати відгук</string>
+    <string name="alignment_center" formatted="false">По центру</string>
+    <string name="alignment_justify" formatted="false">По ширині</string>
+    <string name="alignment_start" formatted="false">За лівим краєм</string>
+    <string name="annotation" formatted="false">Анотація</string>
+    <string name="any" formatted="false">Будь-який</string>
+    <string name="app_name" formatted="false">BookNest</string>
+    <string name="appearance_auto_current">Зараз: %1$s</string>
+    <string name="appearance_background_empty" formatted="false">Використовується оформлення за замовчуванням</string>
+    <string name="appearance_background_failed" formatted="false">Не вдалося змінити тло бібліотеки</string>
+    <string name="appearance_background_note" formatted="false">Зображення залишиться на пристрої й буде видно лише в бібліотеці.</string>
+    <string name="appearance_background_saved" formatted="false">Тло бібліотеки оновлено</string>
+    <string name="appearance_background_set" formatted="false">Установлено власне зображення</string>
+    <string name="appearance_choose_background" formatted="false">Вибрати зображення</string>
+    <string name="appearance_custom_background" formatted="false">Власне тло бібліотеки</string>
+    <string name="appearance_decoration_intensity" formatted="false">Насиченість оформлення</string>
+    <string name="appearance_extensible_note" formatted="false">Сезонні теми, текстури й тла можна змінювати будь-коли.</string>
+    <string name="appearance_intensity_note" formatted="false">Наскільки помітні сезонні візерунки й деталі тла.</string>
+    <string name="appearance_preview" formatted="false">Куточок читача</string>
+    <string name="appearance_preview_subtitle" formatted="false">Так виглядатиме бібліотека</string>
+    <string name="appearance_seasonal_switch" formatted="false">Змінювати оформлення за сезоном</string>
+    <string name="appearance_seasonal_switch_desc" formatted="false">Автоматично вибирати сезон або задати його вручну.</string>
+    <string name="appearance_seasonal_title" formatted="false">Сезонний настрій</string>
+    <string name="appearance_theme_choice" formatted="false">Тема сезону</string>
+    <string name="appearance_title" formatted="false">Теми й оформлення</string>
+    <string name="apply" formatted="false">Застосувати</string>
+    <string name="back" formatted="false">Назад</string>
+    <string name="backup_auto_item_title" formatted="false">Автоматична копія</string>
+    <string name="backup_auto_note" formatted="false">Щодня, коли заряду батареї достатньо.</string>
+    <string name="backup_auto_title" formatted="false">Автоматичне резервне копіювання</string>
+    <string name="backup_confirm_action" formatted="false">Відновити</string>
+    <string name="backup_confirm_title" formatted="false">Відновити з копії?</string>
+    <string name="backup_confirm_warning" formatted="false">Поточні бібліотека, нотатки й налаштування будуть замінені даними з копії.</string>
+    <string name="backup_create_action" formatted="false">Створити резервну копію</string>
+    <string name="backup_create_local_now" formatted="false">Створити копію зараз</string>
+    <string name="backup_create_title" formatted="false">Створити копію</string>
+    <string name="backup_created" formatted="false">Резервну копію створено</string>
+    <string name="backup_failed" formatted="false">Не вдалося створити резервну копію</string>
+    <string name="backup_include_files" formatted="false">Включити файли книг</string>
+    <string name="backup_include_files_note" formatted="false">Також збережуться обкладинки, шрифти й тло. Файл копії стане більшим.</string>
+    <string name="backup_internal_empty" formatted="false">Автоматичних копій поки немає</string>
+    <string name="backup_internal_title" formatted="false">Копії на пристрої</string>
+    <string name="backup_intro_text" formatted="false">Резервна копія збереже книги, полиці, колекції, нотатки, закладки й історію читання в один файл.</string>
+    <string name="backup_intro_title" formatted="false">Збережіть бібліотеку</string>
+    <string name="backup_invalid" formatted="false">Файл резервної копії пошкоджено або він не підтримується</string>
+    <string name="backup_last_at">Остання копія: %1$s</string>
+    <string name="backup_never" formatted="false">Резервна копія ще не створювалася</string>
+    <string name="backup_restore_from_file" formatted="false">Відновити з файлу</string>
+    <string name="backup_restore_note" formatted="false">Поточні дані буде замінено даними з копії. Перед відновленням BookNest збереже страхувальну копію.</string>
+    <string name="backup_restored" formatted="false">Дані відновлено</string>
+    <string name="backup_safety_title" formatted="false">Страхувальна копія</string>
+    <string name="backup_summary_books">Книг: %1$d</string>
+    <string name="backup_summary_content">Закладок: %1$d · нотаток: %2$d · колекцій: %3$d · сесій читання: %4$d</string>
+    <string name="backup_summary_date">Створено: %1$s</string>
+    <string name="backup_summary_files">Файлів: %1$d (%2$d МБ)</string>
+    <string name="backup_summary_no_files" formatted="false">Без файлів книг</string>
+    <string name="backup_title" formatted="false">Резервне копіювання</string>
+    <string name="book_cover_content_description">Обкладинка книги «%1$s»</string>
+    <string name="book_details" formatted="false">Про книгу</string>
+    <string name="book_not_found" formatted="false">Книгу не знайдено</string>
+    <string name="bookmark_add_current" formatted="false">Додати закладку</string>
+    <string name="bookmark_chapter_fallback">Розділ %1$d</string>
+    <string name="bookmark_remove_current" formatted="false">Видалити закладку</string>
+    <string name="bookmarks_empty" formatted="false">Закладок поки немає. Додайте першу — і вона з’явиться тут.</string>
+    <string name="bookmarks_empty_all" formatted="false">Тут з’являться закладки, які ви додасте під час читання.</string>
+    <string name="bookmarks_empty_title" formatted="false">Закладок поки немає</string>
+    <string name="bookmarks_title" formatted="false">Закладки</string>
+    <string name="cancel" formatted="false">Скасувати</string>
+    <string name="clear" formatted="false">Очистити</string>
+    <string name="clear_impression" formatted="false">Очистити відгук</string>
+    <string name="close" formatted="false">Закрити</string>
+    <string name="collection_cover_choose" formatted="false">Вибрати обкладинку</string>
+    <string name="collection_create" formatted="false">Створити колекцію</string>
+    <string name="collection_delete_text">Видалити колекцію «%1$s»? Книги залишаться в бібліотеці.</string>
+    <string name="collection_delete_title" formatted="false">Видалити колекцію?</string>
+    <string name="collection_edit" formatted="false">Редагувати колекцію</string>
+    <string name="collection_edit_books" formatted="false">Підібрати книги</string>
+    <string name="collection_empty_manual" formatted="false">Додайте книги вручну — і вони з’являться в колекції.</string>
+    <string name="collection_empty_smart" formatted="false">Відповідних книг поки немає. Змініть правила відбору.</string>
+    <string name="collection_empty_title" formatted="false">Колекція поки порожня</string>
+    <string name="collection_favorite_scifi" formatted="false">Улюблена фантастика</string>
+    <string name="collection_manual" formatted="false">Ручна</string>
+    <string name="collection_name" formatted="false">Назва колекції</string>
+    <string name="collection_name_hint" formatted="false">Наприклад, «Книги на вечір»</string>
+    <string name="collection_no_books" formatted="false">У колекції поки немає книг</string>
+    <string name="collection_not_found" formatted="false">Колекцію не знайдено</string>
+    <string name="collection_select_books" formatted="false">Виберіть книги</string>
+    <string name="collection_smart" formatted="false">Розумна</string>
+    <string name="collection_smart_note" formatted="false">Книги підбираються автоматично за заданими правилами.</string>
+    <string name="collections_authors_title" formatted="false">Автори</string>
+    <string name="collections_auto_empty" formatted="false">Додайте книги із жанрами, авторами чи серіями — тут з’являться добірки.</string>
+    <string name="collections_auto_subtitle" formatted="false">Автоматичні добірки за вашими книгами</string>
+    <string name="collections_empty_text" formatted="false">Створіть колекцію для книг на будь-який випадок — або довірте відбір розумним правилам.</string>
+    <string name="collections_empty_title" formatted="false">Колекцій поки немає</string>
+    <string name="collections_genres_title" formatted="false">Жанри</string>
+    <string name="collections_series_title" formatted="false">Серії</string>
+    <string name="collections_subtitle" formatted="false">Тематичні добірки, жанри, автори й серії ваших книг.</string>
+    <string name="collections_tab_authors" formatted="false">Автори</string>
+    <string name="collections_tab_collections" formatted="false">Колекції</string>
+    <string name="collections_tab_genres" formatted="false">Жанри</string>
+    <string name="collections_tab_series" formatted="false">Серії</string>
+    <string name="collections_title" formatted="false">Колекції</string>
+    <string name="continue_reading" formatted="false">Продовжити читання</string>
+    <string name="continue_reading_action" formatted="false">Продовжити</string>
+    <string name="copy" formatted="false">Копіювати</string>
+    <string name="create" formatted="false">Створити</string>
+    <string name="delete" formatted="false">Видалити</string>
+    <string name="delete_book_text">Книгу «%1$s» буде видалено з вашої бібліотеки.</string>
+    <string name="delete_book_title" formatted="false">Видалити книгу?</string>
+    <string name="delete_from_library" formatted="false">Видалити з бібліотеки</string>
+    <string name="delete_original_note" formatted="false">Оригінальний файл на пристрої не буде видалено.</string>
+    <string name="delete_record_only" formatted="false">Лише з бібліотеки</string>
+    <string name="delete_with_file" formatted="false">Разом із файлом</string>
+    <string name="details_title" formatted="false">Подробиці</string>
+    <string name="diary_edit_entry" formatted="false">Редагувати запис</string>
+    <string name="diary_empty_text" formatted="false">Додайте книги до бібліотеки — і читацький щоденник оживе.</string>
+    <string name="diary_empty_title" formatted="false">Щоденник поки порожній</string>
+    <string name="diary_finished_on">Завершено %1$s</string>
+    <string name="diary_hero_subtitle" formatted="false">Історія ваших книг, оцінок і вражень</string>
+    <string name="diary_hero_title" formatted="false">Читацький щоденник</string>
+    <string name="diary_no_entries_text" formatted="false">Позначайте статус книги й залишайте відгук — записи з’являться тут.</string>
+    <string name="diary_no_entries_title" formatted="false">Записів поки немає</string>
+    <string name="diary_rating_label" formatted="false">Оцінка</string>
+    <string name="diary_review_label" formatted="false">Враження</string>
+    <string name="diary_started_on">Почато %1$s</string>
+    <string name="diary_status_label" formatted="false">Статус</string>
+    <string name="diary_tab_finished" formatted="false">Прочитано</string>
+    <string name="diary_tab_reading" formatted="false">Читаю</string>
+    <string name="diary_tab_reviews" formatted="false">Відгуки</string>
+    <string name="diary_tab_want" formatted="false">Хочу прочитати</string>
+    <string name="diary_title" formatted="false">Читацький щоденник</string>
+    <string name="done" formatted="false">Готово</string>
+    <string name="duration_hours_minutes">%1$d год %2$d хв</string>
+    <string name="duration_minutes">%1$d хв</string>
+    <string name="duration_seconds">%1$d с</string>
+    <string name="duration_zero" formatted="false">0 хв</string>
+    <string name="edit" formatted="false">Редагувати</string>
+    <string name="edit_metadata" formatted="false">Редагувати дані книги</string>
+    <string name="edit_review" formatted="false">Редагувати відгук</string>
+    <string name="field_added" formatted="false">Додано</string>
+    <string name="field_author" formatted="false">Автор</string>
+    <string name="field_chapters" formatted="false">Розділів</string>
+    <string name="field_description" formatted="false">Опис</string>
+    <string name="field_finished" formatted="false">Завершено</string>
+    <string name="field_format" formatted="false">Формат</string>
+    <string name="field_genres" formatted="false">Жанри</string>
+    <string name="field_language" formatted="false">Мова</string>
+    <string name="field_published" formatted="false">Видано</string>
+    <string name="field_publisher" formatted="false">Видавництво</string>
+    <string name="field_series" formatted="false">Серія</string>
+    <string name="field_series_index" formatted="false">Номер у серії</string>
+    <string name="field_started" formatted="false">Почато</string>
+    <string name="field_title" formatted="false">Назва</string>
+    <string name="field_year" formatted="false">Рік видання</string>
+    <string name="filter_all" formatted="false">Усі</string>
+    <string name="filter_favorite" formatted="false">Обране</string>
+    <string name="filter_finished" formatted="false">Прочитані</string>
+    <string name="filter_reading" formatted="false">Читаю</string>
+    <string name="filter_unstarted" formatted="false">Не розпочаті</string>
+    <string name="filter_want" formatted="false">Хочу прочитати</string>
+    <string name="finish_prompt_accept" formatted="false">Позначити прочитаною</string>
+    <string name="finish_prompt_text">Ви дочитали книгу «%1$s» до кінця?</string>
+    <string name="finish_prompt_title" formatted="false">Книгу дочитано</string>
+    <string name="font_import_failed" formatted="false">Не вдалося додати шрифт</string>
+    <string name="font_imported" formatted="false">Шрифт додано</string>
+    <string name="font_mono" formatted="false">Моноширинний</string>
+    <string name="font_sans" formatted="false">Без засічок</string>
+    <string name="font_serif" formatted="false">Із засічками</string>
+    <string name="import_add" formatted="false">Додати книги</string>
+    <string name="import_added" formatted="false">Додані книги</string>
+    <string name="import_choose_files" formatted="false">Вибрати файли</string>
+    <string name="import_choose_files_desc" formatted="false">Одна або кілька книг із пристрою</string>
+    <string name="import_choose_folder" formatted="false">Вибрати теку</string>
+    <string name="import_choose_folder_desc" formatted="false">Знайти книги в усіх вкладених теках</string>
+    <string name="import_count">%1$d з %2$d</string>
+    <string name="import_duplicates" formatted="false">Уже є в бібліотеці</string>
+    <string name="import_error_corrupted" formatted="false">файл пошкоджено або він має непідтримувану структуру</string>
+    <string name="import_error_empty" formatted="false">у книзі не знайдено тексту</string>
+    <string name="import_error_io" formatted="false">не вдалося прочитати файл</string>
+    <string name="import_error_unknown" formatted="false">невідома помилка</string>
+    <string name="import_error_unsupported" formatted="false">формат не підтримується</string>
+    <string name="import_failed" formatted="false">Не вдалося імпортувати</string>
+    <string name="import_finished" formatted="false">Імпорт завершено</string>
+    <string name="import_in_progress" formatted="false">Імпорт книг</string>
+    <string name="import_samples" formatted="false">Зразки книг</string>
+    <string name="import_samples_desc" formatted="false">Невелика добірка для знайомства із застосунком</string>
+    <string name="import_sheet_text" formatted="false">Звідки додати книги?</string>
+    <string name="import_sheet_title" formatted="false">Додати книги до бібліотеки</string>
+    <string name="import_stage_copying" formatted="false">Копіювання файлу…</string>
+    <string name="import_stage_parsing" formatted="false">Розбір книги та видобування метаданих…</string>
+    <string name="import_stage_saving" formatted="false">Збереження в бібліотеку…</string>
+    <string name="import_stage_scanning" formatted="false">Пошук книг у теці…</string>
+    <string name="import_stage_waiting" formatted="false">Підготовка…</string>
+    <string name="import_summary">Додано: %1$d · дублікатів: %2$d · помилок: %3$d</string>
+    <string name="in_favorites" formatted="false">В обраному</string>
+    <string name="language_english" formatted="false">English</string>
+    <string name="language_english_desc" formatted="false">Англійська мова інтерфейсу</string>
+    <string name="language_russian" formatted="false">Русский</string>
+    <string name="language_russian_desc" formatted="false">Російська мова інтерфейсу</string>
+    <string name="language_ukrainian" formatted="false">Українська</string>
+    <string name="language_ukrainian_desc" formatted="false">Українська мова інтерфейсу</string>
+    <string name="later" formatted="false">Пізніше</string>
+    <string name="library_empty_text" formatted="false">Додайте книги з пристрою або почніть зі зразків — тут з’явиться ваша колекція.</string>
+    <string name="library_empty_title" formatted="false">Бібліотека поки порожня</string>
+    <string name="library_hero_greeting" formatted="false">Вітаю, читачу!</string>
+    <string name="library_hero_subtitle" formatted="false">Що почитаємо сьогодні?</string>
+    <string name="library_no_matches_filter" formatted="false">Для цього фільтру книг немає.</string>
+    <string name="library_no_matches_search" formatted="false">Спробуйте змінити запит або перевірити написання.</string>
+    <string name="library_no_matches_title" formatted="false">Нічого не знайдено</string>
+    <string name="menu_open" formatted="false">Відкрити меню</string>
+    <string name="move_down" formatted="false">Перемістити вниз</string>
+    <string name="move_up" formatted="false">Перемістити вгору</string>
+    <string name="my_impression" formatted="false">Моє враження</string>
+    <string name="my_library_with_count">Моя бібліотека · %1$d</string>
+    <string name="nav_about" formatted="false">Про застосунок</string>
+    <string name="nav_appearance" formatted="false">Теми й оформлення</string>
+    <string name="nav_backup" formatted="false">Резервне копіювання</string>
+    <string name="nav_collections" formatted="false">Колекції</string>
+    <string name="nav_diary" formatted="false">Читацький щоденник</string>
+    <string name="nav_diary_short" formatted="false">Щоденник</string>
+    <string name="nav_library" formatted="false">Бібліотека</string>
+    <string name="nav_settings" formatted="false">Налаштування</string>
+    <string name="nav_stats" formatted="false">Статистика</string>
+    <string name="nav_sync" formatted="false">Синхронізація</string>
+    <string name="next" formatted="false">Далі</string>
+    <string name="no_description" formatted="false">Опис поки не додано.</string>
+    <string name="no_review_yet" formatted="false">Ви ще не залишили відгук.</string>
+    <string name="notes_chapter_position">Розділ %1$d</string>
+    <string name="notes_edit_title" formatted="false">Редагувати нотатку</string>
+    <string name="notes_empty_text" formatted="false">Виділіть текст у книзі й додайте нотатку — вона з’явиться тут.</string>
+    <string name="notes_empty_title" formatted="false">Нотаток поки немає</string>
+    <string name="notes_export" formatted="false">Експорт нотаток</string>
+    <string name="notes_export_empty" formatted="false">Поки порожньо</string>
+    <string name="notes_export_failed" formatted="false">Не вдалося експортувати нотатки</string>
+    <string name="notes_export_heading" formatted="false">Нотатки й закладки BookNest</string>
+    <string name="notes_exported" formatted="false">Нотатки експортовано</string>
+    <string name="notes_for_book">Нотатки до книги «%1$s»</string>
+    <string name="notes_open_in_book" formatted="false">Відкрити в книзі</string>
+    <string name="notes_tab_bookmarks">Закладки · %1$d</string>
+    <string name="notes_tab_notes">Нотатки · %1$d</string>
+    <string name="notes_title" formatted="false">Нотатки й закладки</string>
+    <string name="notes_with_count">Нотатки · %1$d</string>
+    <string name="onboarding_books_added">Книг уже додано: %1$d</string>
+    <string name="onboarding_books_note" formatted="false">Більше книг можна додати пізніше — із файлів або тек.</string>
+    <string name="onboarding_books_text" formatted="false">Виберіть файли, цілу теку або почніть із невеликої добірки зразків.</string>
+    <string name="onboarding_books_title" formatted="false">Додамо книги?</string>
+    <string name="onboarding_language_later" formatted="false">Мову можна змінити пізніше в налаштуваннях.</string>
+    <string name="onboarding_language_text" formatted="false">Виберіть мову інтерфейсу — її завжди можна змінити в налаштуваннях.</string>
+    <string name="onboarding_language_title" formatted="false">Мова застосунку</string>
+    <string name="onboarding_preview_text" formatted="false">Затишок починається з першої сторінки. Налаштуйте шрифт і оформлення так, щоб читати було приємно.</string>
+    <string name="onboarding_preview_title" formatted="false">Маленький початок</string>
+    <string name="onboarding_reading_text" formatted="false">Підберіть розмір шрифту, гарнітуру й тему сторінки — усе можна змінити пізніше.</string>
+    <string name="onboarding_reading_title" formatted="false">Читати із задоволенням</string>
+    <string name="onboarding_seasonal_text" formatted="false">BookNest може змінювати оформлення вслід за сезоном. Увімкніть цю опцію зараз або повернітеся до неї пізніше.</string>
+    <string name="onboarding_seasonal_title" formatted="false">Хай буде затишно</string>
+    <string name="onboarding_start" formatted="false">Почати читати</string>
+    <string name="onboarding_step">Крок %1$d із %2$d</string>
+    <string name="onboarding_theme_text" formatted="false">Виберіть тему застосунку. Світла — для дня, темна — для вечора, системна підлаштується сама.</string>
+    <string name="onboarding_theme_title" formatted="false">Ваша атмосфера</string>
+    <string name="open_library" formatted="false">Відкрити бібліотеку</string>
+    <string name="organize" formatted="false">Упорядкувати</string>
+    <string name="organize_collections" formatted="false">Колекції</string>
+    <string name="organize_no_collections" formatted="false">Колекцій поки немає. Створіть їх у розділі «Колекції».</string>
+    <string name="organize_shelves" formatted="false">Полиці</string>
+    <string name="organize_smart_note" formatted="false">Розумні колекції додають книги автоматично — за заданими правилами.</string>
+    <string name="organize_title" formatted="false">Упорядкувати книгу</string>
+    <string name="page_turn_curl" formatted="false">Загин сторінки</string>
+    <string name="page_turn_none" formatted="false">Без анімації</string>
+    <string name="page_turn_scroll" formatted="false">Прокручування</string>
+    <string name="page_turn_slide" formatted="false">Зсув</string>
+    <string name="pdf_page_error" formatted="false">Не вдалося показати сторінку PDF.</string>
+    <string name="percent_short">%1$d%%</string>
+    <string name="period_all" formatted="false">За весь час</string>
+    <string name="period_day" formatted="false">День</string>
+    <string name="period_month" formatted="false">Місяць</string>
+    <string name="period_week" formatted="false">Тиждень</string>
+    <string name="period_year" formatted="false">Рік</string>
+    <string name="rating_star_description">Оцінка %1$d із 5</string>
+    <string name="read_again" formatted="false">Перечитати</string>
+    <string name="reader_appearance" formatted="false">Оформлення</string>
+    <string name="reader_bookmarks" formatted="false">Закладки</string>
+    <string name="reader_brightness" formatted="false">Яскравість</string>
+    <string name="reader_highlight_color" formatted="false">Колір виділення</string>
+    <string name="reader_illustration_marker" formatted="false">Ілюстрація</string>
+    <string name="reader_listen" formatted="false">Озвучити</string>
+    <string name="reader_more" formatted="false">Ще</string>
+    <string name="reader_more_title" formatted="false">Налаштування читання</string>
+    <string name="reader_night_mode" formatted="false">Нічний режим</string>
+    <string name="reader_night_mode_desc" formatted="false">Тепла сторінка для читання в темряві.</string>
+    <string name="reader_note_hint" formatted="false">Додати нотатку…</string>
+    <string name="reader_page_number_sample" formatted="false">Сторінка 12</string>
+    <string name="reader_page_of">Сторінка %1$d з %2$d</string>
+    <string name="reader_page_turn_mode" formatted="false">Режим гортання</string>
+    <string name="reader_panel_elements" formatted="false">Елементи панелі</string>
+    <string name="reader_search_in_book" formatted="false">Пошук у книзі</string>
+    <string name="reader_select_text" formatted="false">Виділення тексту</string>
+    <string name="reader_select_text_hint" formatted="false">Утримуйте й потягніть</string>
+    <string name="reader_show_battery" formatted="false">Показувати заряд</string>
+    <string name="reader_show_chapter" formatted="false">Показувати розділ</string>
+    <string name="reader_show_clock" formatted="false">Показувати годинник</string>
+    <string name="reader_toc" formatted="false">Зміст</string>
+    <string name="reading_alignment" formatted="false">Вирівнювання тексту</string>
+    <string name="reading_animation_speed" formatted="false">Швидкість анімації</string>
+    <string name="reading_brightness" formatted="false">Яскравість</string>
+    <string name="reading_contrast" formatted="false">Контраст</string>
+    <string name="reading_custom_bg" formatted="false">Колір тла</string>
+    <string name="reading_custom_text_color" formatted="false">Колір тексту</string>
+    <string name="reading_custom_theme" formatted="false">Власна тема</string>
+    <string name="reading_font" formatted="false">Шрифт</string>
+    <string name="reading_font_section" formatted="false">Текст</string>
+    <string name="reading_font_size" formatted="false">Розмір шрифту</string>
+    <string name="reading_font_weight" formatted="false">Насиченість шрифту</string>
+    <string name="reading_import_font" formatted="false">Додати шрифт</string>
+    <string name="reading_import_font_note" formatted="false">Підтримуються шрифти TTF і OTF. Додані файли залишаться на пристрої.</string>
+    <string name="reading_keep_screen_on" formatted="false">Не вимикати екран</string>
+    <string name="reading_letter_spacing" formatted="false">Міжлітерний інтервал</string>
+    <string name="reading_line_height" formatted="false">Міжрядковий інтервал</string>
+    <string name="reading_margin" formatted="false">Поля сторінки</string>
+    <string name="reading_my_theme_default" formatted="false">Моя тема</string>
+    <string name="reading_my_themes" formatted="false">Мої теми</string>
+    <string name="reading_night_from" formatted="false">З</string>
+    <string name="reading_night_note" formatted="false">Теплий відтінок пом’якшує сторінку в нічному режимі. Яскравість змінюється лише всередині застосунку, без зміни системної яскравості.</string>
+    <string name="reading_night_schedule" formatted="false">Нічний розклад</string>
+    <string name="reading_night_schedule_desc" formatted="false">Автоматично вмикати нічний режим у задані години.</string>
+    <string name="reading_night_section" formatted="false">Нічний режим</string>
+    <string name="reading_night_to" formatted="false">До</string>
+    <string name="reading_night_warmth" formatted="false">Теплий відтінок</string>
+    <string name="reading_page_section" formatted="false">Сторінка</string>
+    <string name="reading_page_turn_mode" formatted="false">Режим гортання</string>
+    <string name="reading_paragraph_indent" formatted="false">Відступ першого рядка</string>
+    <string name="reading_paragraph_spacing" formatted="false">Інтервал між абзацами</string>
+    <string name="reading_reset" formatted="false">Скинути налаштування читання</string>
+    <string name="reading_save_theme" formatted="false">Зберегти тему</string>
+    <string name="reading_settings_title" formatted="false">Налаштування читання</string>
+    <string name="reading_status" formatted="false">Статус читання</string>
+    <string name="reading_tap_zones" formatted="false">Зони дотику</string>
+    <string name="reading_tap_zones_note" formatted="false">Ліворуч — назад, праворуч — уперед, по центру — меню.</string>
+    <string name="reading_texture" formatted="false">Текстура</string>
+    <string name="reading_theme" formatted="false">Тема сторінки</string>
+    <string name="reading_turning_section" formatted="false">Гортання</string>
+    <string name="rename" formatted="false">Перейменувати</string>
+    <string name="restore" formatted="false">Відновити</string>
+    <string name="review_hint" formatted="false">Поділіться враженням про книгу…</string>
+    <string name="review_title" formatted="false">Ваш відгук</string>
+    <string name="rule_any" formatted="false">Будь-які книги</string>
+    <string name="rule_author_short">Автор: %1$s</string>
+    <string name="rule_genre_short">Жанр: %1$s</string>
+    <string name="rule_rating_short">Оцінка від %1$d</string>
+    <string name="save" formatted="false">Зберегти</string>
+    <string name="save_note" formatted="false">Зберегти нотатку</string>
+    <string name="search_close" formatted="false">Закрити пошук</string>
+    <string name="search_in_book_description" formatted="false">Введіть слово або фразу — знайдемо збіги в тексті книги.</string>
+    <string name="search_in_book_hint" formatted="false">Пошук у книзі</string>
+    <string name="search_library_hint" formatted="false">Пошук у бібліотеці</string>
+    <string name="search_matches_count">Знайдено: %1$d</string>
+    <string name="search_no_matches">За запитом «%1$s» нічого не знайдено.</string>
+    <string name="search_open" formatted="false">Відкрити пошук</string>
+    <string name="season_auto" formatted="false">Авто</string>
+    <string name="season_autumn" formatted="false">Осінь</string>
+    <string name="season_christmas" formatted="false">Різдво</string>
+    <string name="season_halloween" formatted="false">Геловін</string>
+    <string name="season_new_year" formatted="false">Новий рік</string>
+    <string name="season_spring" formatted="false">Весна</string>
+    <string name="season_summer" formatted="false">Літо</string>
+    <string name="season_valentine" formatted="false">День закоханих</string>
+    <string name="season_winter" formatted="false">Зима</string>
+    <string name="series_with_index">Серія: %1$s%2$s</string>
+    <string name="settings_about_subtitle" formatted="false">Ідея, формати й обмеження</string>
+    <string name="settings_app_theme" formatted="false">Тема застосунку</string>
+    <string name="settings_appearance_subtitle" formatted="false">Сезонні теми, текстури й тла</string>
+    <string name="settings_backup_subtitle" formatted="false">Резервні копії та відновлення</string>
+    <string name="settings_delete_all" formatted="false">Видалити всі дані</string>
+    <string name="settings_delete_all_confirm" formatted="false">Видалити все</string>
+    <string name="settings_delete_all_text">Книг у бібліотеці: %1$d. Усі дані застосунку — книги, нотатки, закладки, полиці, колекції, історія читання й налаштування — буде видалено без можливості відновлення. Оригінальні файли на пристрої залишаться.</string>
+    <string name="settings_delete_all_title" formatted="false">Видалити всі дані?</string>
+    <string name="settings_group_about" formatted="false">Про застосунок</string>
+    <string name="settings_group_appearance" formatted="false">Читання й оформлення</string>
+    <string name="settings_group_data" formatted="false">Дані</string>
+    <string name="settings_group_language" formatted="false">Мова</string>
+    <string name="settings_group_theme" formatted="false">Тема</string>
+    <string name="settings_privacy_note" formatted="false">Книги, нотатки й налаштування зберігаються на пристрої. BookNest працює без інтернету й нічого не надсилає без вашої участі.</string>
+    <string name="settings_reading_subtitle">%1$s · %2$d sp</string>
+    <string name="settings_sync_subtitle" formatted="false">Ручна синхронізація через вибрану теку — без хмари</string>
+    <string name="settings_title" formatted="false">Налаштування</string>
+    <string name="share_book" formatted="false">Поділитися книгою</string>
+    <string name="share_line_author">Автор: %1$s</string>
+    <string name="share_line_progress">Прогрес: %1$d%%</string>
+    <string name="share_line_rating">Оцінка: %1$d із 5</string>
+    <string name="share_line_signature" formatted="false">— Читаю в BookNest</string>
+    <string name="share_line_status">Статус: %1$s</string>
+    <string name="share_line_title">«%1$s»</string>
+    <string name="shelf_add_books" formatted="false">Додати книги</string>
+    <string name="shelf_add_no_books" formatted="false">У бібліотеці поки немає книг — спочатку додайте їх.</string>
+    <string name="shelf_classics" formatted="false">Класика</string>
+    <string name="shelf_clear_text">Очистити полицю «%1$s»? Книги залишаться в бібліотеці.</string>
+    <string name="shelf_clear_title" formatted="false">Очистити полицю?</string>
+    <string name="shelf_create" formatted="false">Створити полицю</string>
+    <string name="shelf_delete_text">Видалити полицю «%1$s»? Книги залишаться в бібліотеці.</string>
+    <string name="shelf_delete_title" formatted="false">Видалити полицю?</string>
+    <string name="shelf_empty" formatted="false">Полиця поки порожня</string>
+    <string name="shelf_empty_detail" formatted="false">Додайте книги — і вони з’являться на полиці.</string>
+    <string name="shelf_fantasy" formatted="false">Фентезі</string>
+    <string name="shelf_favorites" formatted="false">Обране</string>
+    <string name="shelf_name_hint" formatted="false">Назва полиці</string>
+    <string name="shelf_not_found" formatted="false">Полицю не знайдено</string>
+    <string name="shelf_open" formatted="false">Відкрити полицю</string>
+    <string name="shelf_remove_book" formatted="false">Прибрати з полиці</string>
+    <string name="shelf_rename" formatted="false">Перейменувати полицю</string>
+    <string name="shelf_reorder_hint" formatted="false">Змінюйте порядок книг стрілками вгору й вниз.</string>
+    <string name="shelf_scifi" formatted="false">Фантастика</string>
+    <string name="shelf_style" formatted="false">Стиль полиць</string>
+    <string name="shelf_style_classic" formatted="false">Класика</string>
+    <string name="shelf_style_dark" formatted="false">Темне дерево</string>
+    <string name="shelf_style_glass" formatted="false">Скло</string>
+    <string name="shelf_style_light" formatted="false">Світле дерево</string>
+    <string name="shelf_style_minimal" formatted="false">Мінімалізм</string>
+    <string name="shelves_empty_text" formatted="false">Створіть першу полицю й розставте на ній улюблені книги.</string>
+    <string name="shelves_empty_title" formatted="false">Полиць поки немає</string>
+    <string name="shelves_subtitle" formatted="false">Розставте книги на полиці — як у затишній домашній бібліотеці.</string>
+    <string name="shelves_title" formatted="false">Полиці</string>
+    <string name="smart_author" formatted="false">Автор</string>
+    <string name="smart_favorite_only" formatted="false">Лише обрані</string>
+    <string name="smart_genre" formatted="false">Жанр</string>
+    <string name="smart_min_rating" formatted="false">Мінімальна оцінка</string>
+    <string name="smart_rules_note" formatted="false">Книга потрапить до колекції, якщо відповідає всім заданим умовам.</string>
+    <string name="smart_rules_title" formatted="false">Правила відбору</string>
+    <string name="smart_status" formatted="false">Статус</string>
+    <string name="sort_added" formatted="false">За датою додавання</string>
+    <string name="sort_author" formatted="false">За автором</string>
+    <string name="sort_last_opened" formatted="false">За останнім відкриттям</string>
+    <string name="sort_prefix">Сортування: %1$s</string>
+    <string name="sort_progress" formatted="false">За прогресом</string>
+    <string name="sort_rating" formatted="false">За оцінкою</string>
+    <string name="sort_series" formatted="false">За серією</string>
+    <string name="sort_size" formatted="false">За розміром файлу</string>
+    <string name="sort_title" formatted="false">За назвою</string>
+    <string name="start_prompt_accept" formatted="false">Позначити як читану</string>
+    <string name="start_prompt_text">Ви відкрили книгу «%1$s». Позначити її як читану?</string>
+    <string name="start_prompt_title" formatted="false">Починаємо читати?</string>
+    <string name="start_reading" formatted="false">Почати читати</string>
+    <string name="stats_activity" formatted="false">Активність</string>
+    <string name="stats_activity_last_7_days" formatted="false">Активність за останні 7 днів</string>
+    <string name="stats_average_rating" formatted="false">Середня оцінка</string>
+    <string name="stats_avg_session">У середньому: %1$s</string>
+    <string name="stats_finished_by_month" formatted="false">Прочитано по місяцях</string>
+    <string name="stats_finished_for_period" formatted="false">Прочитано</string>
+    <string name="stats_less" formatted="false">Менше</string>
+    <string name="stats_more" formatted="false">Більше</string>
+    <string name="stats_no_data" formatted="false">Поки немає даних</string>
+    <string name="stats_rated_books">Оцінено книг: %1$d</string>
+    <string name="stats_reading_time" formatted="false">Час читання</string>
+    <string name="stats_sessions_count">Сесій: %1$d</string>
+    <string name="stats_streak" formatted="false">Днів поспіль</string>
+    <string name="stats_title" formatted="false">Статистика</string>
+    <string name="stats_top_authors" formatted="false">Топ авторів</string>
+    <string name="stats_top_genres" formatted="false">Топ жанрів</string>
+    <string name="stats_total_books" formatted="false">Усього книг</string>
+    <string name="stats_total_subtitle" formatted="false">У бібліотеці</string>
+    <string name="status_finished" formatted="false">Прочитано</string>
+    <string name="status_finished_short" formatted="false">Готово</string>
+    <string name="status_reading" formatted="false">Читаю</string>
+    <string name="status_want" formatted="false">Хочу прочитати</string>
+    <string name="sync_applied" formatted="false">Синхронізацію завершено</string>
+    <string name="sync_apply" formatted="false">Застосувати</string>
+    <string name="sync_choose_folder" formatted="false">Вибрати теку</string>
+    <string name="sync_cloud_note" formatted="false">Google Drive і OneDrive — поки лише заготовки: для них потрібне справжнє налаштування OAuth-клієнта, якого в цій збірці немає. Тому хмарні сервіси вимкнено, а офлайн-синхронізація через теку працює.</string>
+    <string name="sync_cloud_title" formatted="false">Хмарні сервіси</string>
+    <string name="sync_conflict_position" formatted="false">Позиція читання</string>
+    <string name="sync_conflicts_title">Розбіжності в позиції читання: %1$d</string>
+    <string name="sync_dialog_note" formatted="false">Нові книги з теки додадуться. Нотатки, закладки й сесії читання об’єднаються, налаштування не зміняться.</string>
+    <string name="sync_dialog_summary">У бібліотеці: %1$d · у теці: %2$d · нових: %3$d</string>
+    <string name="sync_dialog_title" formatted="false">Перевірка синхронізації</string>
+    <string name="sync_export" formatted="false">Експортувати</string>
+    <string name="sync_exported" formatted="false">Дані збережено в теку</string>
+    <string name="sync_folder_not_selected" formatted="false">Теку не вибрано</string>
+    <string name="sync_folder_title" formatted="false">Тека синхронізації</string>
+    <string name="sync_how_text" formatted="false">BookNest порівняє книги в теці з вашою бібліотекою й покаже розбіжності в позиції читання. Нові книги додадуться, нотатки, закладки й сесії читання об’єднаються. Налаштування не переносяться.</string>
+    <string name="sync_how_title" formatted="false">Як це працює</string>
+    <string name="sync_include_files" formatted="false">Включити файли книг</string>
+    <string name="sync_include_files_note" formatted="false">Також збережуться обкладинки, шрифти й тло. Файл синхронізації стане більшим.</string>
+    <string name="sync_inspect" formatted="false">Перевірити</string>
+    <string name="sync_intro_text" formatted="false">Виберіть теку, доступну на ваших пристроях. Збережіть у неї дані на одному пристрої, а на іншому перевірте зміни й застосуйте їх.</string>
+    <string name="sync_intro_title" formatted="false">Синхронізація через теку</string>
+    <string name="sync_invalid_file" formatted="false">Файл синхронізації пошкоджено або він не підтримується</string>
+    <string name="sync_keep_local">Тут: %1$d%%</string>
+    <string name="sync_no_conflicts" formatted="false">Розбіжностей у позиції читання немає.</string>
+    <string name="sync_not_configured" formatted="false">Не налаштовано</string>
+    <string name="sync_offline_note" formatted="false">Працює без інтернету та акаунта</string>
+    <string name="sync_take_remote">У теці: %1$d%%</string>
+    <string name="sync_title" formatted="false">Синхронізація</string>
+    <string name="tab_collections" formatted="false">Колекції</string>
+    <string name="tab_library" formatted="false">Бібліотека</string>
+    <string name="tab_shelves" formatted="false">Полиці</string>
+    <string name="tagline" formatted="false">Ваша персональна бібліотека</string>
+    <string name="tap_zones_balanced" formatted="false">Порівну</string>
+    <string name="tap_zones_left" formatted="false">Для лівої руки</string>
+    <string name="tap_zones_right" formatted="false">Для правої руки</string>
+    <string name="theme_dark" formatted="false">Темна</string>
+    <string name="theme_light" formatted="false">Світла</string>
+    <string name="theme_system" formatted="false">Системна</string>
+    <string name="to_favorites" formatted="false">В обране</string>
+    <string name="toc_title" formatted="false">Зміст</string>
+    <string name="tts_audio_focus_error" formatted="false">Не вдалося почати відтворення: звук зайнятий іншим застосунком.</string>
+    <string name="tts_background_note" formatted="false">Озвучування триває з вимкненим екраном. Керувати ним можна зі сповіщення.</string>
+    <string name="tts_channel_description" formatted="false">Керування озвучуванням і прогрес відтворення.</string>
+    <string name="tts_channel_name" formatted="false">Озвучування книг</string>
+    <string name="tts_choose_voice" formatted="false">Вибрати голос</string>
+    <string name="tts_init_error" formatted="false">Не вдалося запустити синтез мовлення</string>
+    <string name="tts_next" formatted="false">Наступний абзац</string>
+    <string name="tts_no_text" formatted="false">У книзі немає тексту для озвучування</string>
+    <string name="tts_no_voices" formatted="false">Голоси недоступні. Встановіть голосові дані в налаштуваннях системи.</string>
+    <string name="tts_notification_progress">Абзац %1$d з %2$d</string>
+    <string name="tts_notification_title" formatted="false">Озвучування</string>
+    <string name="tts_pause" formatted="false">Пауза</string>
+    <string name="tts_pdf_unsupported" formatted="false">Озвучування недоступне для PDF</string>
+    <string name="tts_pitch" formatted="false">Тон</string>
+    <string name="tts_playback_error" formatted="false">Не вдалося озвучити текст</string>
+    <string name="tts_preparing" formatted="false">Підготовка…</string>
+    <string name="tts_previous" formatted="false">Попередній абзац</string>
+    <string name="tts_progress">Абзац %1$d з %2$d</string>
+    <string name="tts_ready" formatted="false">Готово до озвучування</string>
+    <string name="tts_resume" formatted="false">Продовжити</string>
+    <string name="tts_sleep_10" formatted="false">10 хв</string>
+    <string name="tts_sleep_15" formatted="false">15 хв</string>
+    <string name="tts_sleep_30" formatted="false">30 хв</string>
+    <string name="tts_sleep_5" formatted="false">5 хв</string>
+    <string name="tts_sleep_60" formatted="false">60 хв</string>
+    <string name="tts_sleep_custom" formatted="false">Інший час</string>
+    <string name="tts_sleep_minutes" formatted="false">Хвилини</string>
+    <string name="tts_sleep_off" formatted="false">Вимк.</string>
+    <string name="tts_sleep_remaining">Залишилось: %1$d хв</string>
+    <string name="tts_sleep_timer" formatted="false">Таймер сну</string>
+    <string name="tts_speed" formatted="false">Швидкість</string>
+    <string name="tts_stop" formatted="false">Зупинити</string>
+    <string name="tts_title" formatted="false">Озвучування</string>
+    <string name="tts_unavailable_title" formatted="false">Озвучування недоступне</string>
+    <string name="tts_voice" formatted="false">Голос</string>
+    <string name="tts_voices_loading" formatted="false">Завантажуємо голоси…</string>
+    <string name="unknown_author" formatted="false">Автор невідомий</string>
+    <string name="unknown_book" formatted="false">Невідома книга</string>
+    <string name="unknown_file" formatted="false">Файл без назви</string>
+    <string name="unknown_genre" formatted="false">Без жанру</string>
+    <string name="unknown_series" formatted="false">Без серії</string>
+    <string name="view_grid" formatted="false">Вигляд сіткою</string>
+    <string name="view_list" formatted="false">Вигляд списком</string>
+    <plurals name="books_count">
+        <item quantity="one">%d книга</item>
+        <item quantity="few">%d книги</item>
+        <item quantity="many">%d книг</item>
+        <item quantity="other">%d книги</item>
+    </plurals>
+    <plurals name="days_count">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дні</item>
+        <item quantity="many">%d днів</item>
+        <item quantity="other">%d дні</item>
+    </plurals>
+    <string name="tts_text_title" formatted="false">Текст книги</string>
+    <string name="tts_settings_title" formatted="false">Голос і таймер</string>
+    <string name="tts_text_settings_title" formatted="false">Текст на екрані</string>
+    <string name="tts_volume_zero_error" formatted="false">Гучність медіа дорівнює нулю. Збільште гучність і натисніть «Продовжити».</string>
+    <string name="tts_language_unavailable">Голос для мови «%1$s» не знайдено. Виберіть інший голос або встановіть голосові дані TTS.</string>
+    <string name="reader_text_layout" formatted="false">Поля та інтервали</string>
+    <string name="tts_page_loading" formatted="false">Сторінка…</string>
+    <string name="reading_hyphenation" formatted="false">Перенесення слів</string>
+    <string name="reading_hyphenation_desc" formatted="false">Автоматично переносити слова. Працює разом із вирівнюванням за шириною.</string>
+    <string name="diary_sections_title" formatted="false">Розділи щоденника</string>
+    <string name="diary_goals" formatted="false">Цілі читання</string>
+    <string name="diary_history" formatted="false">Історія читання</string>
+    <string name="diary_notes_quotes" formatted="false">Нотатки й цитати</string>
+    <string name="diary_notes_tab" formatted="false">Нотатки</string>
+    <string name="diary_quotes_tab" formatted="false">Цитати</string>
+    <string name="diary_import_reader" formatted="false">Імпорт із «Читацького щоденника»</string>
+    <string name="diary_goal_result">Результат за %1$d рік</string>
+    <string name="diary_goal_books_read" formatted="false">Прочитано книг</string>
+    <string name="diary_goal_pages_read" formatted="false">Прочитано сторінок</string>
+    <string name="diary_goal_time_read" formatted="false">Час читання</string>
+    <string name="diary_goal_reached" formatted="false">Ціль досягнуто — вітаємо!</string>
+    <string name="diary_goal_reached_text" formatted="false">Чудовий результат. Можна поставити нову ціль або зберегти цю й рухатися далі.</string>
+    <string name="diary_goal_progress" formatted="false">Поточний прогрес</string>
+    <string name="diary_goal_books" formatted="false">Книги</string>
+    <string name="diary_goal_pages" formatted="false">Сторінки</string>
+    <string name="diary_goal_of">%1$d із %2$d</string>
+    <string name="diary_goal_edit">Ціль на %1$d рік</string>
+    <string name="diary_goal_edit_hint" formatted="false">Заповніть те, що для вас важливо. Порожнє поле означає, що ціль за цим показником не задана.</string>
+    <string name="diary_goal_books_hint" formatted="false">Кількість книг на рік</string>
+    <string name="diary_goal_pages_hint" formatted="false">Кількість сторінок на рік</string>
+    <string name="diary_goal_personal_hint" formatted="false">Особиста ціль</string>
+    <string name="diary_goal_personal_placeholder" formatted="false">Наприклад: читати 20 хвилин щовечора</string>
+    <string name="diary_goal_save" formatted="false">Зберегти ціль</string>
+    <string name="diary_goal_saved" formatted="false">Ціль збережено</string>
+    <string name="diary_goal_error_one" formatted="false">Заповніть хоча б одну ціль</string>
+    <string name="diary_goal_error_positive" formatted="false">Значення мають бути більшими за нуль</string>
+    <string name="diary_history_sessions" formatted="false">Сеанси</string>
+    <string name="diary_history_progress" formatted="false">Прогрес</string>
+    <string name="diary_history_no_sessions" formatted="false">Сеансів поки немає</string>
+    <string name="diary_history_no_sessions_desc" formatted="false">Читайте книги — сеанси й час з’являться тут автоматично.</string>
+    <string name="diary_history_no_progress" formatted="false">Історія прогресу порожня</string>
+    <string name="diary_history_no_progress_desc" formatted="false">Відкривайте книги в читалці — тут з’явиться хронологія сторінок.</string>
+    <string name="diary_history_book_deleted" formatted="false">Книгу видалено</string>
+    <string name="diary_history_time" formatted="false">Час</string>
+    <string name="diary_history_pages" formatted="false">Сторінок</string>
+    <string name="diary_history_session_of" formatted="false">Сеанс читання</string>
+    <string name="diary_history_progress_on" formatted="false">Прогрес читання</string>
+    <string name="diary_note_add" formatted="false">Додати нотатку</string>
+    <string name="diary_quote_add" formatted="false">Додати цитату</string>
+    <string name="diary_note_edit" formatted="false">Змінити нотатку</string>
+    <string name="diary_quote_edit" formatted="false">Змінити цитату</string>
+    <string name="diary_entry_book" formatted="false">Книга</string>
+    <string name="diary_entry_choose_book" formatted="false">Виберіть книгу</string>
+    <string name="diary_entry_text" formatted="false">Текст</string>
+    <string name="diary_entry_page" formatted="false">Сторінка</string>
+    <string name="diary_entry_chapter" formatted="false">Розділ</string>
+    <string name="diary_entry_page_optional" formatted="false">Сторінка (необов’язково)</string>
+    <string name="diary_entry_chapter_optional" formatted="false">Розділ (необов’язково)</string>
+    <string name="diary_entry_required" formatted="false">Введіть текст і виберіть книгу</string>
+    <string name="diary_notes_empty" formatted="false">Нотаток поки немає</string>
+    <string name="diary_notes_empty_desc" formatted="false">Додавайте думки про книгу — вони збережуться в щоденнику.</string>
+    <string name="diary_quotes_empty" formatted="false">Цитат поки немає</string>
+    <string name="diary_quotes_empty_desc" formatted="false">Зберігайте улюблені фрази з книг.</string>
+    <string name="diary_quote_copy" formatted="false">Копіювати цитату</string>
+    <string name="diary_quote_copied" formatted="false">Цитату скопійовано</string>
+    <string name="diary_copy" formatted="false">Копіювати</string>
+    <string name="diary_edit" formatted="false">Змінити</string>
+    <string name="diary_delete_entry_title" formatted="false">Видалити запис?</string>
+    <string name="diary_delete_entry_text" formatted="false">Запис буде видалено з щоденника.</string>
+    <string name="diary_page_unknown" formatted="false">Сторінку не вказано</string>
+    <string name="diary_import_done">Імпорт завершено: книг %1$d, нотаток %2$d, цитат %3$d, сеансів %4$d, цілей %5$d</string>
+    <string name="diary_import_error">Не вдалося імпортувати: %1$s</string>
+    <string name="diary_import_no_data" formatted="false">У вибраному файлі не знайдено даних «Читацького щоденника»</string>
+    <string name="diary_import_title" formatted="false">Імпорт із «Читацького щоденника»</string>
+    <string name="diary_import_desc" formatted="false">Виберіть резервну копію .json або .zip, створену в окремому застосунку «Читацький щоденник». Книги, обкладинки, відгуки, нотатки, цитати, сеанси й цілі буде додано до BookNest.</string>
+    <string name="diary_import_start" formatted="false">Імпортувати</string>
+    <string name="diary_import_in_progress" formatted="false">Імпортуємо…</string>
+    <string name="diary_import_close" formatted="false">Закрити</string>
+    <string name="diary_import_no_files" formatted="false">У файлі немає книг або щоденникових записів</string>
+    <string name="diary_only_no_file" formatted="false">Немає файлу книги — запис із щоденника</string>
+    <string name="diary_cleanup_imported">Прибрати книги без файлу (%1$d)</string>
+    <string name="diary_cleanup_title" formatted="false">Видалити імпортовані книги без файлу?</string>
+    <string name="diary_cleanup_text" formatted="false">Буде видалено лише записи, створені імпортом і без файлу книги. Пов’язані з ними нотатки, цитати, сеанси й прогрес також видаляться. Книги BookNest із файлами не зачіпаються.</string>
+    <string name="diary_cleanup_done">Видалено книг без файлу: %1$d</string>
+    <string name="attach_file" formatted="false">Додати файл книги</string>
+    <string name="attach_file_busy" formatted="false">Додаємо файл…</string>
+    <string name="attach_file_hint" formatted="false">Підтримуються FB2, EPUB, TXT, HTML, DOCX і PDF. Статус, відгук, нотатки, цитати й історія збережуться.</string>
+    <string name="attach_file_success">Файл додано до книги «%1$s»</string>
+    <string name="attach_file_merged">Файл уже є в бібліотеці — запис щоденника об’єднано з книгою «%1$s»</string>
+    <string name="attach_file_error">Не вдалося додати файл: %1$s</string>
+    <string name="attach_file_duplicate">Не вдалося об’єднати: файл уже належить книзі «%1$s»</string>
+</resources>
