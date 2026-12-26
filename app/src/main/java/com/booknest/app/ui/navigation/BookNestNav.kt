@@ -23,6 +23,8 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,15 +33,20 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -78,11 +85,15 @@ import com.booknest.app.ui.screens.ShelfDetailScreen
 import com.booknest.app.ui.screens.StatisticsScreen
 import com.booknest.app.ui.screens.SyncScreen
 import com.booknest.app.ui.screens.TtsScreen
+import com.booknest.app.ui.screens.UpdateHistoryScreen
 import com.booknest.app.ui.theme.effectiveDecorationIntensity
 import com.booknest.app.ui.theme.effectiveSeason
 import com.booknest.app.ui.viewmodel.ImportViewModel
 import com.booknest.app.ui.viewmodel.LibraryViewModel
 import com.booknest.app.ui.viewmodel.SettingsViewModel
+import com.booknest.app.update.AppUpdateManager
+import com.booknest.app.update.UpdateCheckResult
+import com.booknest.app.update.UpdateRelease
 import kotlinx.coroutines.launch
 
 object Routes {
@@ -95,6 +106,7 @@ object Routes {
     const val DIARY_NOTES_QUOTES = "diary/notes_quotes"
     const val STATS = "stats"
     const val SETTINGS = "settings"
+    const val UPDATE_HISTORY = "updates/history"
     const val BOOK = "book/{bookId}"
     const val READER = "reader/{bookId}"
     const val TTS = "tts/{bookId}?chapter={chapter}&block={block}&char={char}"
@@ -123,6 +135,20 @@ fun BookNestApp(
     val settingsReady by settingsVm.settingsReady.collectAsStateWithLifecycle()
     val importVm: ImportViewModel = hiltViewModel()
     val libraryVm: LibraryViewModel = hiltViewModel()
+    val updateContext = LocalContext.current
+    var startupUpdate by remember { mutableStateOf<UpdateRelease?>(null) }
+
+    // Check once automatically on app start (after settings/onboarding are ready). This is
+    // deliberately silent for up-to-date/offline cases and only opens a dialog if a release
+    // is available; the user still chooses whether to go to Settings and install it.
+    LaunchedEffect(settingsReady, settings.onboardingDone) {
+        if (settingsReady && settings.onboardingDone) {
+            when (val result = AppUpdateManager(updateContext.applicationContext).checkForUpdate()) {
+                is UpdateCheckResult.Available -> startupUpdate = result.release
+                else -> Unit
+            }
+        }
+    }
 
     // The ViewModel uses a default AppSettings(onboardingDone = false) until DataStore
     // emits. Do not interpret that placeholder as a request to show onboarding.
@@ -264,8 +290,12 @@ fun BookNestApp(
                         onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
                         onOpenBackup = { navController.navigate(Routes.BACKUP) },
                         onOpenSync = { navController.navigate(Routes.SYNC) },
-                        onOpenAbout = { navController.navigate(Routes.ABOUT) }
+                        onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                        onOpenUpdateHistory = { navController.navigate(Routes.UPDATE_HISTORY) }
                     )
+                }
+                composable(Routes.UPDATE_HISTORY) {
+                    UpdateHistoryScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Routes.BOOK, arguments = listOf(navArgument("bookId") { type = NavType.StringType })) { entry ->
                     val id = entry.arguments?.getString("bookId").orEmpty()
@@ -378,6 +408,29 @@ fun BookNestApp(
                     AboutScreen(onBack = { navController.popBackStack() })
                 }
             }
+        }
+        val availableUpdate = startupUpdate
+        if (availableUpdate != null) {
+            AlertDialog(
+                onDismissRequest = { startupUpdate = null },
+                title = { Text("Доступно обновление BookNest ${availableUpdate.versionName}") },
+                text = {
+                    Text(
+                        availableUpdate.notes.ifBlank {
+                            "В GitHub опубликована новая версия приложения. Откройте настройки, чтобы скачать и установить её."
+                        }
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        startupUpdate = null
+                        navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
+                    }) { Text("Открыть настройки") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { startupUpdate = null }) { Text("Позже") }
+                }
+            )
         }
     }
 }

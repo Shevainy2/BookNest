@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
@@ -87,7 +88,8 @@ fun SettingsScreen(
     onOpenAppearance: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenSync: () -> Unit,
-    onOpenAbout: () -> Unit
+    onOpenAbout: () -> Unit,
+    onOpenUpdateHistory: () -> Unit
 ) {
     val settings by settingsVm.settings.collectAsStateWithLifecycle()
     val books by libraryVm.books.collectAsStateWithLifecycle()
@@ -208,6 +210,8 @@ fun SettingsScreen(
                             else -> checkUpdates(true)
                         }
                     }
+                    SettingsDivider()
+                    SettingsRow(Icons.Rounded.History, "История обновлений", "Что менялось в каждой версии BookNest", onOpenUpdateHistory)
                 }
             }
             item("wipe") {
