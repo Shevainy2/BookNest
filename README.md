@@ -4,6 +4,8 @@
 
 Проект создан по техническому заданию [BookNest.md](BookNest.md) и визуальному концепту [Concept.png](Concept.png). Интерфейс выполнен в стиле **Cozy Digital Library**: кремовая бумага, кофейные и сливовые оттенки, золотистые акценты, книжные полки, зимние домики и мягкие тени.
 
+Репозиторий: [github.com/Shevainy2/BookNest](https://github.com/Shevainy2/BookNest) · [Все релизы](https://github.com/Shevainy2/BookNest/releases)
+
 **Скачать:** [GitHub Releases — последняя версия](https://github.com/Shevainy2/BookNest/releases/latest) (debug APK для `com.booknest.app.debug` и release APK для `com.booknest.app`)
 
 ## Обновления через GitHub Releases
