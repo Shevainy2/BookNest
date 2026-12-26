@@ -54,6 +54,14 @@ class AppUpdateManager(private val context: Context) {
                 if (code == 404) {
                     return@withContext UpdateCheckResult.Failed("На GitHub ещё нет опубликованных релизов BookNest.")
                 }
+                // Unauthenticated api.github.com is limited to 60 requests/hour per IP.
+                // A shared/mobile IP can hit HTTP 403 or 429 even when updates are available.
+                if (code == 403 || code == 429) {
+                    return@withContext checkViaLatestRedirect()
+                        ?: UpdateCheckResult.Failed(
+                            "GitHub временно ограничил частоту проверок (HTTP $code). Попробуйте ещё раз через несколько минут."
+                        )
+                }
                 if (code !in 200..299) {
                     return@withContext UpdateCheckResult.Failed("GitHub вернул HTTP $code.")
                 }
@@ -72,7 +80,47 @@ class AppUpdateManager(private val context: Context) {
                 connection.disconnect()
             }
         } catch (e: Exception) {
-            UpdateCheckResult.Failed("Не удалось проверить обновления: ${e.message ?: "ошибка сети"}")
+            checkViaLatestRedirect()
+                ?: UpdateCheckResult.Failed("Не удалось проверить обновления: ${e.message ?: "ошибка сети"}")
+        }
+    }
+
+    /**
+     * Fallback that does not use rate-limited api.github.com: GitHub's public
+     * /releases/latest redirects to /releases/tag/vX.Y.Z, and our workflow always
+     * publishes assets with the same predictable names as the tag.
+     */
+    private fun checkViaLatestRedirect(): UpdateCheckResult? {
+        return try {
+            val connection = open("https://github.com/$OWNER/$REPO/releases/latest", "text/html")
+            try {
+                val code = connection.responseCode
+                if (code !in 300..399 && code != 200) return null
+                val location = connection.getHeaderField("Location") ?: connection.url.toString()
+                val tag = location.substringAfterLast("/releases/tag/", "").substringBefore('?').substringBefore('#').trim('/')
+                if (tag.isBlank()) return null
+                val version = versionParts(tag).joinToString(".")
+                if (version.isBlank()) return null
+                if (!isNewer(version, currentVersion)) return UpdateCheckResult.UpToDate
+                val assetName = if (debugApp) {
+                    "BookNest-$version-debug.apk"
+                } else {
+                    "BookNest-$version-release-debug-signed.apk"
+                }
+                val htmlUrl = "https://github.com/$OWNER/$REPO/releases/tag/$tag"
+                UpdateCheckResult.Available(
+                    UpdateRelease(
+                        tagName = tag, versionName = version, notes = "",
+                        htmlUrl = htmlUrl, assetName = assetName,
+                        downloadUrl = "https://github.com/$OWNER/$REPO/releases/download/$tag/$assetName",
+                        assetSize = 0L
+                    )
+                )
+            } finally {
+                connection.disconnect()
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
