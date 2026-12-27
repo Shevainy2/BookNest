@@ -678,7 +678,7 @@ fun ReaderScreen(
                 val canShowPager = pages.isNotEmpty() && (paginationDone || startsOnFirstPage)
                 if (canShowPager) {
                     PagedReaderBody(
-                        pages = pages, settings = settings, family = family, textColor = textColor,
+                        pages = pages, settings = settings, family = family, textColor = textColor, pageBackground = background,
                         annotations = annotations, tts = ttsState, bookId = bookId, mediaFiles = mediaFiles,
                         initialAnchor = paginationStartAnchor, seekTarget = seekTarget,
                         onSeekHandled = { seekTarget = null }, onLocationChanged = ::onLocation,

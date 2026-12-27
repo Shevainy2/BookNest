@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -43,6 +44,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -83,6 +88,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** While narration is active in the background, tapping the page pauses it and opens TTS. */
 val LocalReaderTtsTapOverride = compositionLocalOf<(() -> Unit)?> { null }
@@ -343,6 +350,7 @@ fun PagedReaderBody(
     settings: AppSettings,
     family: FontFamily,
     textColor: Color,
+    pageBackground: Color = Color(0xFFF7F0E4),
     annotations: List<AnnotationEntity>,
     tts: TtsUiState,
     bookId: String,
@@ -385,7 +393,7 @@ fun PagedReaderBody(
                 onEndReached, onStartReached
             )
             PageTurnMode.CURL -> CurlPagerContent(
-                pages, settings, family, textColor, annotations, tts, bookId, mediaFiles,
+                pages, settings, family, textColor, pageBackground, annotations, tts, bookId, mediaFiles,
                 initialAnchor, seekTarget, onSeekHandled, onLocationChanged, onToggleControls, onActivity, duration,
                 onEndReached, onStartReached
             )
@@ -518,6 +526,7 @@ private fun NoAnimationPagerContent(
 @Composable
 private fun CurlPagerContent(
     pages: List<ReaderPage>, settings: AppSettings, family: FontFamily, textColor: Color,
+    pageBackground: Color = Color(0xFFF7F0E4),
     annotations: List<AnnotationEntity>, tts: TtsUiState, bookId: String, mediaFiles: Map<String, File>,
     initialAnchor: com.booknest.app.domain.model.ReaderAnchor, seekTarget: ReaderSeek?, onSeekHandled: () -> Unit,
     onLocationChanged: (ReaderLocation) -> Unit, onToggleControls: () -> Unit, onActivity: () -> Unit,
@@ -530,6 +539,7 @@ private fun CurlPagerContent(
     var index by remember(pages) { mutableIntStateOf(findPageForAnchor(pages, initialAnchor)) }
     val anim = remember(pages) { Animatable(0f) }
     val drag = anim.value
+    var pullY by remember { mutableStateOf(0.58f) }
     LaunchedEffect(index, pages) { onLocationChanged(locationForPagerPage(pages, index)) }
     LaunchedEffect(seekTarget, pages) {
         val target = resolvePage(pages, index, seekTarget)
@@ -543,13 +553,43 @@ private fun CurlPagerContent(
         val widthPx = constraints.maxWidth.coerceAtLeast(1).toFloat()
         val forward = drag < -0.001f
         val backward = drag > 0.001f
+        val pageShape: androidx.compose.ui.graphics.Shape = remember(drag, pullY) {
+            GenericShape { size, _ ->
+                val w = size.width
+                val h = size.height
+                val t = abs(drag).coerceIn(0f, 1f)
+                val isForward = drag < 0f
+                val fold = curlFold(w, t, isForward)
+                val bend = curlBend(w, t)
+                val y0 = pullY * h
+                val path: Path = this
+                if (isForward) {
+                    path.moveTo(0f, 0f)
+                    for (i in 0..32) {
+                        val y = h * i / 32f
+                        path.lineTo(curlBoundary(y, h, fold, bend, y0, true), y)
+                    }
+                    path.lineTo(0f, h)
+                    path.close()
+                } else {
+                    for (i in 0..32) {
+                        val y = h * i / 32f
+                        val x = curlBoundary(y, h, fold, bend, y0, false)
+                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    path.lineTo(w, h)
+                    path.lineTo(w, 0f)
+                    path.close()
+                }
+            }
+        }
         val backgroundIndex = when {
             forward && index < pages.lastIndex -> index + 1
             backward && index > 0 -> index - 1
             else -> null
         }
         if (backgroundIndex != null) {
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().background(pageBackground)) {
                 ReaderPageContent(pages[backgroundIndex], pages[backgroundIndex].chapterIndex, mediaFiles, settings, family, textColor, annotations, tts, bookId)
             }
         }
@@ -575,18 +615,16 @@ private fun CurlPagerContent(
         }
         Box(
             Modifier.fillMaxSize()
-                .graphicsLayer {
-                    val t = abs(drag)
-                    rotationY = if (drag < 0f) -72f * t else 72f * t
-                    transformOrigin = if (drag < 0f) TransformOrigin(0f, 0.5f) else TransformOrigin(1f, 0.5f)
-                    translationX = (if (drag < 0f) -1f else 1f) * widthPx * 0.055f * t
-                    cameraDistance = 18f * density.density
-                    shadowElevation = 12f * t
-                }
+                .clip(pageShape)
+                .background(pageBackground)
                 .pointerInput(pages, index) {
                     var edgePull = 0f
                     detectHorizontalDragGestures(
-                        onDragStart = { edgePull = 0f },
+                        onDragStart = { offset ->
+                            edgePull = 0f
+                            val dy = offset.y / size.height.coerceAtLeast(1).toFloat()
+                            pullY = dy.coerceIn(0.08f, 0.92f)
+                        },
                         onHorizontalDrag = { change, amount ->
                             change.consume()
                             val pullingPastChapterEnd = index == pages.lastIndex && amount < 0f
@@ -649,17 +687,85 @@ private fun CurlPagerContent(
         ) {
             ReaderPageContent(pages[index], pages[index].chapterIndex, mediaFiles, settings, family, textColor, annotations, tts, bookId)
             if (abs(drag) > 0.01f) {
-                val t = abs(drag)
-                Box(
-                    Modifier.fillMaxSize().background(
-                        if (drag < 0f) Brush.horizontalGradient(
-                            listOf(Color.Black.copy(alpha = 0.26f * t), Color.Transparent, Color.White.copy(alpha = 0.08f * t))
-                        ) else Brush.horizontalGradient(
-                            listOf(Color.White.copy(alpha = 0.08f * t), Color.Transparent, Color.Black.copy(alpha = 0.26f * t))
-                        )
-                    )
-                )
+                Canvas(Modifier.fillMaxSize()) { drawCurlOverlay(drag, pullY, pageBackground) }
             }
         }
     }
+}
+
+private fun curlFold(width: Float, t: Float, forward: Boolean): Float =
+    if (forward) width * (1f - t) else width * t
+
+private fun curlBend(width: Float, t: Float): Float =
+    width * 0.18f * sin(PI * t).toFloat()
+
+/** Curved boundary of the flat part of the sheet; it bends most at the point being pulled. */
+private fun curlBoundary(
+    y: Float, height: Float, fold: Float, bend: Float, pullY: Float, forward: Boolean
+): Float {
+    val dy = (y - pullY) / height.coerceAtLeast(1f)
+    val curve = bend * dy * dy
+    return if (forward) fold + curve else fold - curve
+}
+
+private fun curlShade(color: Color, factor: Float): Color =
+    Color(color.red * factor, color.green * factor, color.blue * factor, 1f)
+
+/**
+ * Opaque curled-back sheet and its soft shadow. The old implementation rotated the whole
+ * page in 3D and washed it with a translucent gradient; now only the pulled edge bends and
+ * the page surface stays fully opaque.
+ */
+private fun DrawScope.drawCurlOverlay(drag: Float, pullYFraction: Float, pageBackground: Color) {
+    val t = abs(drag).coerceIn(0f, 1f)
+    if (t <= 0.001f) return
+    val w = size.width
+    val h = size.height
+    if (w <= 0f || h <= 0f) return
+    val forward = drag < 0f
+    val fold = curlFold(w, t, forward)
+    val bend = curlBend(w, t)
+    val y0 = pullYFraction.coerceIn(0.02f, 0.98f) * h
+    val boundary = Path()
+    for (i in 0..36) {
+        val y = h * i / 36f
+        val x = curlBoundary(y, h, fold, bend, y0, forward)
+        if (i == 0) boundary.moveTo(x, y) else boundary.lineTo(x, y)
+    }
+    val flap = Path()
+    for (i in 0..36) {
+        val y = h * i / 36f
+        val x = curlBoundary(y, h, fold, bend, y0, forward)
+        if (i == 0) flap.moveTo(x, y) else flap.lineTo(x, y)
+    }
+    val flapMax = w * 0.22f * t
+    for (i in 36 downTo 0) {
+        val y = h * i / 36f
+        val dy = (y - y0) / (h * 0.8f)
+        val bell = (1f - dy * dy).coerceAtLeast(0f)
+        val flapWidth = flapMax * bell
+        val x = curlBoundary(y, h, fold, bend, y0, forward) +
+            if (forward) -flapWidth else flapWidth
+        flap.lineTo(x, y)
+    }
+    flap.close()
+
+    // The lifted sheet casts a soft shadow onto the flat remainder below it.
+    drawPath(flap, color = Color.Black.copy(alpha = 0.20f * t))
+    val paperShade = Brush.horizontalGradient(
+        colors = listOf(
+            curlShade(pageBackground, 0.98f),
+            curlShade(pageBackground, 0.84f),
+            curlShade(pageBackground, 0.72f)
+        ),
+        startX = fold,
+        endX = if (forward) fold - flapMax else fold + flapMax
+    )
+    drawPath(flap, brush = paperShade)
+    drawPath(
+        flap, color = curlShade(pageBackground, 0.55f).copy(alpha = 0.55f),
+        style = Stroke(width = 1.4f)
+    )
+    // A subtle crease along the fold adds depth without making the page transparent.
+    drawPath(boundary, color = Color.Black.copy(alpha = 0.16f * t), style = Stroke(width = 2f))
 }
