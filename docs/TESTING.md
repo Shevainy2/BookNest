@@ -11,7 +11,7 @@ cd E:\DEVELOP\BookNest
 .\gradlew.bat :formats:test :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --console=plain
 ```
 
-Результат для 1.4.1: **BUILD SUCCESSFUL** (110 actionable tasks; `assembleRelease` прошёл `lintVitalRelease`, debug/release подписаны одним debug-ключом). GitHub Actions workflow `Release APK` для тегов `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0` и `v1.4.1` завершился успешно, релизы опубликованы.
+Результат для 1.4.2: **BUILD SUCCESSFUL** (110 actionable tasks; `assembleRelease` прошёл `lintVitalRelease`, debug/release подписаны одним debug-ключом). GitHub Actions workflow `Release APK` для тегов `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`, `v1.4.1` и `v1.4.2` завершился успешно, релизы опубликованы.
 
 ### `:formats:test` — 48 тестов, 0 ошибок, 0 пропусков
 
@@ -33,7 +33,7 @@ cd E:\DEVELOP\BookNest
 
 ## 2. Ручная проверка на эмуляторе
 
-APK версии 1.4.1 установлен командой `adb install -r artifacts\BookNest-1.4.1-debug.apk`; запуск — через launcher. Ниже перечислены реально выполненные сценарии.
+APK версии 1.4.2 установлен командой `adb install -r artifacts\BookNest-1.4.2-debug.apk`; запуск — через launcher. Ниже перечислены реально выполненные сценарии.
 
 | Сценарий | Результат | Наблюдения |
 |---|---|---|
@@ -273,6 +273,16 @@ APK версии 1.4.1 установлен командой `adb install -r art
 - Раскладка: выбор «Для левой руки» сохранился в `AppSettings.ttsHandedness`, в плеере кнопки управления слева, прогресс с таймером справа (скриншот 264). «Для правой руки» — зеркально: прогресс слева, кнопки справа (скриншот настроек 261/262).
 - Автотесты: 48 + 25 = 73, все проходят; локальная и CI-сборки 1.4.1 успешны, workflow создал GitHub Release v1.4.1.
 
+### 2.29. Проверка 1.4.2 (счётчики фильтров, «Открыть с помощью» и «Отправить»)
+
+- На эмуляторе API 30 установлена 1.4.2: на главном экране библиотеки видны подписи **«Все · 28», «Читаю · 8», «Не начатые · 7», «Прочитанные · 13»**; остальные фильтры получают счётчики по тем же правилам `libraryFilterMatches`.
+- `adb shell cmd package query-activities`:
+  - `ACTION_VIEW`, `DEFAULT + OPENABLE`, `content://example/book.epub`, `application/epub+zip` → `com.booknest.app.debug/com.booknest.app.MainActivity`;
+  - `ACTION_VIEW`, `file:///sdcard/book.fb2`, `application/fb2+xml` → BookNest;
+  - `ACTION_SEND` с `application/zip` и `ACTION_SEND_MULTIPLE` с `image/jpeg` → среди результатов есть BookNest (благодаря `*/*`).
+- В манифест добавлены `OPENABLE`, `text/*`, MIME-алиасы FB2/HTML/DOC/XML и wildcard для `ACTION_SEND`/`SEND_MULTIPLE`.
+- Автотесты: 48 + 25 = 73, все проходят; локальная и CI-сборки 1.4.2 успешны, GitHub Release v1.4.2 опубликован.
+
 ## 3. Найденные при проверке и исправленные дефекты
 
 1. **JVM-API, отсутствующие на Android:** `InputStream.readNBytes` и StAX `XMLInputFactory` в `:formats` проходили JVM-тесты, но падали на API 30. Заменены на совместимое чтение и SAX-парсер; после этого импорт FB2 на эмуляторе прошёл.
@@ -299,8 +309,8 @@ APK версии 1.4.1 установлен командой `adb install -r art
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `BookNest-1.4.1-debug.apk` (GitHub Release v1.4.1) | 21 838 073 байта | `453783b76f550e5496d14a392b9a96f0be0209e2765e15ca58bbd79b8d55539c` |
-| `BookNest-1.4.1-release-debug-signed.apk` (GitHub Release v1.4.1) | 14 721 702 байта | `ca7599b4f33857f7f508a4c2a44889c88190ad00701dfee857fd076a98dca828` |
+| `BookNest-1.4.2-debug.apk` (GitHub Release v1.4.2) | 21 855 237 байт | `66286829ae50e4cd0b56228261c2434d037cb5980866aa9908e786e8e1a25e6b` |
+| `BookNest-1.4.2-release-debug-signed.apk` (GitHub Release v1.4.2) | 14 722 414 байт | `e76d1af1f7fa490f2edb3592eb08d60ffc1843079403ed836f83fc1648a38691` |
 
 Release-файл — **не** production-подпись: он собран для проверки release-ветки и подписан debug-ключом, так как `BOOKNEST_KEYSTORE_*` не заданы. Для публикации нужна собственная подпись (см. [RELEASE.md](RELEASE.md)).
 
