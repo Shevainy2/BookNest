@@ -123,7 +123,7 @@ class BookImportManager @Inject constructor(
                     // The same file already exists as another BookNest book. Move the diary
                     // records from the file-less imported duplicate to that real book.
                     return@withContext if (repository.mergeDiaryOnlyBookInto(attachToBookId, existing.id)) {
-                        ImportResult.Success(existing.id, existing.title)
+                        ImportResult.Success(existing.id, existing.title, existing.status)
                     } else {
                         ImportResult.Duplicate(existing.id, existing.title)
                     }
@@ -260,7 +260,7 @@ class BookImportManager @Inject constructor(
             if (existing != null) repository.replaceBookContent(entity, chapters)
             else repository.insertImportedBook(entity, chapters)
             onStage("done")
-            return ImportResult.Success(id, entity.title)
+            return ImportResult.Success(id, entity.title, entity.status)
         } catch (e: Exception) {
             runCatching { managedFile.delete() }
             runCatching { mediaDir.deleteRecursively() }
@@ -326,7 +326,7 @@ class BookImportManager @Inject constructor(
             if (existing != null) repository.replaceBookContent(entity, chapters)
             else repository.insertImportedBook(entity, chapters)
             onStage("done")
-            ImportResult.Success(id, title)
+            ImportResult.Success(id, entity.title, entity.status)
         } catch (e: Exception) {
             runCatching { temp.delete() }
             ImportResult.Failure(fileName, ImportError.IO, e.message ?: "")

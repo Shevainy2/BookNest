@@ -38,6 +38,10 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sort
@@ -45,6 +49,7 @@ import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -103,6 +108,8 @@ import com.booknest.app.ui.theme.effectiveDecorationIntensity
 import com.booknest.app.ui.viewmodel.ImportViewModel
 import com.booknest.app.ui.viewmodel.LibraryViewModel
 import com.booknest.app.ui.viewmodel.SettingsViewModel
+import com.booknest.app.tts.TtsController
+import com.booknest.app.tts.TtsService
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -438,10 +445,16 @@ private fun LibraryTabContent(
 
 @Composable
 private fun ContinueReadingCard(book: BookEntity, onContinue: () -> Unit) {
+    val context = LocalContext.current
+    val tts by TtsController.state.collectAsStateWithLifecycle()
+    val ttsActive = tts.bookId == book.id && (tts.isPlaying || tts.isPreparing || tts.isPaused)
     NestCard(modifier = Modifier.fillMaxWidth(), onClick = onContinue) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.continue_reading), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(
+                    stringResource(if (ttsActive) R.string.continue_reading_active else R.string.continue_reading),
+                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f)
+                )
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -463,13 +476,74 @@ private fun ContinueReadingCard(book: BookEntity, onContinue: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = onContinue, modifier = Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(15.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-            ) {
-                Icon(Icons.Rounded.PlayArrow, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(if (book.progress > 0f) R.string.continue_reading_action else R.string.start_reading))
+            if (ttsActive) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = { TtsService.command(context, TtsService.ACTION_PREV) },
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.tts_previous), modifier = Modifier.size(28.dp))
+                    }
+                    Surface(
+                        shape = CircleShape, color = MaterialTheme.colorScheme.primary,
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.padding(horizontal = 8.dp).size(52.dp).clickable {
+                            if (tts.isPlaying || tts.isPreparing) {
+                                TtsService.command(context, TtsService.ACTION_PAUSE)
+                            } else {
+                                TtsService.command(context, TtsService.ACTION_RESUME)
+                            }
+                        }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            if (tts.isPreparing && !tts.isPlaying) {
+                                CircularProgressIndicator(
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.5.dp, modifier = Modifier.size(23.dp)
+                                )
+                            } else {
+                                Icon(
+                                    if (tts.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                    stringResource(if (tts.isPlaying) R.string.tts_pause else R.string.tts_resume),
+                                    tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(29.dp)
+                                )
+                            }
+                        }
+                    }
+                    IconButton(
+                        onClick = { TtsService.command(context, TtsService.ACTION_NEXT) },
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(Icons.Rounded.SkipNext, stringResource(R.string.tts_next), modifier = Modifier.size(28.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    // Stop is the square symbol without a visible caption, as requested.
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.size(44.dp).clickable { TtsService.command(context, TtsService.ACTION_STOP) }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Rounded.Stop, stringResource(R.string.tts_stop),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
+                Button(
+                    onClick = onContinue, modifier = Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(15.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                ) {
+                    Icon(Icons.Rounded.PlayArrow, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(if (book.progress > 0f) R.string.continue_reading_action else R.string.start_reading))
+                }
             }
         }
     }

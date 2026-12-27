@@ -555,7 +555,7 @@ fun ImportOverlay(
                         Text(stringResource(R.string.import_added), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         success.take(6).forEach { item ->
                             Text(
-                                "• ${item.title}",
+                                "• ${item.title} — ${stringResource(R.string.import_added_to_category, statusLabel(item.status))}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = if (onOpenBook != null) Modifier.clickable { onOpenBook(item.bookId) } else Modifier
                             )

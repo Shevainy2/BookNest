@@ -148,7 +148,7 @@ enum class ImportError {
 }
 
 sealed interface ImportResult {
-    data class Success(val bookId: String, val title: String) : ImportResult
+    data class Success(val bookId: String, val title: String, val status: String = STATUS_WANT) : ImportResult
     data class Duplicate(val bookId: String, val title: String) : ImportResult
     data class Failure(val fileName: String, val error: ImportError, val detail: String = "") : ImportResult
     data class Cancelled(val fileName: String) : ImportResult

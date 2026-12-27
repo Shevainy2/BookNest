@@ -125,6 +125,7 @@
     <string name="collections_tab_series" formatted="false">Серии</string>
     <string name="collections_title" formatted="false">Коллекции</string>
     <string name="continue_reading" formatted="false">Продолжить чтение</string>
+    <string name="continue_reading_active" formatted="false">Читаем...</string>
     <string name="continue_reading_action" formatted="false">Продолжить</string>
     <string name="copy" formatted="false">Копировать</string>
     <string name="create" formatted="false">Создать</string>
@@ -192,6 +193,7 @@
     <string name="font_serif" formatted="false">С засечками</string>
     <string name="import_add" formatted="false">Добавить книги</string>
     <string name="import_added" formatted="false">Добавленные книги</string>
+    <string name="import_added_to_category">Добавлено в категорию «%1$s»</string>
     <string name="import_choose_files" formatted="false">Выбрать файлы</string>
     <string name="import_choose_files_desc" formatted="false">Одна или несколько книг с устройства</string>
     <string name="import_choose_folder" formatted="false">Выбрать папку</string>

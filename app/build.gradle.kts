@@ -13,8 +13,8 @@ android {
         applicationId = "com.booknest.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 32
-        versionName = "1.4.2"
+        versionCode = 33
+        versionName = "1.4.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
