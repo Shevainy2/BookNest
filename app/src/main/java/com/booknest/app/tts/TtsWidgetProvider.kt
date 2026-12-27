@@ -6,37 +6,60 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.view.View
 import android.widget.RemoteViews
 import com.booknest.app.MainActivity
 import com.booknest.app.R
+import com.booknest.app.data.local.BookEntity
+import com.booknest.app.data.local.hasReadableFile
+import com.booknest.app.data.repository.LibraryRepository
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.concurrent.atomic.AtomicLong
 
-/** Home-screen widget with prev / play-pause / next / stop controls for live TTS. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface TtsWidgetEntryPoint {
+    fun libraryRepository(): LibraryRepository
+}
+
+private data class WidgetDisplay(
+    val bookId: String?,
+    val title: String,
+    val subtitle: String,
+    val coverPath: String?,
+    val active: Boolean,
+    val playing: Boolean
+)
+
+/** Home-screen widget: cover of the current book + controls / quick TTS start. */
 class TtsWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        updateWidgets(context, appWidgetManager, appWidgetIds, TtsController.state.value)
+        updateFromStateOrLibrary(context.applicationContext, TtsController.state.value)
     }
 
     companion object {
+        private val generation = AtomicLong(0)
+        @Volatile private var cachedCoverPath: String? = null
+        @Volatile private var cachedCover: Bitmap? = null
+
         fun update(context: Context, state: TtsUiState) {
-            val manager = AppWidgetManager.getInstance(context) ?: return
-            val ids = manager.getAppWidgetIds(ComponentName(context, TtsWidgetProvider::class.java))
-            if (ids.isEmpty()) return
-            updateWidgets(context, manager, ids, state)
+            updateFromStateOrLibrary(context.applicationContext, state)
         }
 
-        private fun updateWidgets(
-            context: Context,
-            manager: AppWidgetManager,
-            ids: IntArray,
-            state: TtsUiState
-        ) {
-            val views = RemoteViews(context.packageName, R.layout.widget_tts)
-            val active = state.bookId != null
-            views.setViewVisibility(R.id.widget_controls, if (active) View.VISIBLE else View.GONE)
-            views.setViewVisibility(R.id.widget_idle, if (active) View.GONE else View.VISIBLE)
-            if (active) {
-                views.setTextViewText(R.id.widget_title, state.bookTitle.ifBlank { context.getString(R.string.app_name) })
+        private fun updateFromStateOrLibrary(context: Context, state: TtsUiState) {
+            val gen = generation.incrementAndGet()
+            if (state.bookId != null) {
                 val page = state.readerPage
                 val total = state.readerPageTotal
                 val subtitle = if (page != null && total != null && total > 0) {
@@ -44,23 +67,105 @@ class TtsWidgetProvider : AppWidgetProvider() {
                 } else {
                     state.author.ifBlank { context.getString(R.string.tts_title) }
                 }
-                views.setTextViewText(R.id.widget_subtitle, subtitle)
-                val playing = state.isPlaying || state.isPreparing
-                views.setImageViewResource(R.id.widget_play, if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play)
-                views.setOnClickPendingIntent(
-                    R.id.widget_play,
-                    serviceIntent(context, if (playing) TtsService.ACTION_PAUSE else TtsService.ACTION_RESUME, 103)
-                )
-                views.setOnClickPendingIntent(R.id.widget_prev, serviceIntent(context, TtsService.ACTION_PREV, 101))
-                views.setOnClickPendingIntent(R.id.widget_next, serviceIntent(context, TtsService.ACTION_NEXT, 102))
-                views.setOnClickPendingIntent(R.id.widget_stop, serviceIntent(context, TtsService.ACTION_STOP, 104))
-                views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, state.bookId))
-            } else {
-                views.setTextViewText(R.id.widget_title, context.getString(R.string.app_name))
-                views.setTextViewText(R.id.widget_subtitle, context.getString(R.string.tts_widget_idle))
+                apply(context, WidgetDisplay(
+                    bookId = state.bookId, title = state.bookTitle.ifBlank { context.getString(R.string.app_name) },
+                    subtitle = subtitle, coverPath = state.coverPath, active = true,
+                    playing = state.isPlaying || state.isPreparing
+                ))
+                return
+            }
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                val book = currentReadingBook(context)
+                if (gen != generation.get()) return@launch
+                val display = if (book != null) {
+                    WidgetDisplay(
+                        bookId = book.id, title = book.title,
+                        subtitle = context.getString(R.string.tts_ready),
+                        coverPath = book.coverPath, active = false, playing = false
+                    )
+                } else {
+                    WidgetDisplay(null, context.getString(R.string.app_name), context.getString(R.string.tts_widget_idle), null, false, false)
+                }
+                withContext(Dispatchers.Main) {
+                    if (gen == generation.get()) apply(context, display)
+                }
+            }
+        }
+
+        private suspend fun currentReadingBook(context: Context): BookEntity? {
+            return runCatching {
+                val repository = EntryPointAccessors.fromApplication(
+                    context.applicationContext, TtsWidgetEntryPoint::class.java
+                ).libraryRepository()
+                val books = repository.getAllBooks().filter { it.hasReadableFile() }
+                books.filter { it.status == com.booknest.app.domain.model.STATUS_READING && it.progress < 0.999f }
+                    .maxByOrNull { it.lastOpenedAt ?: it.addedAt }
+                    ?: books.filter {
+                        it.progress > 0f && it.status != com.booknest.app.domain.model.STATUS_FINISHED
+                    }.maxByOrNull { it.lastOpenedAt ?: it.addedAt }
+            }.getOrNull()
+        }
+
+        private fun apply(context: Context, display: WidgetDisplay) {
+            val manager = AppWidgetManager.getInstance(context) ?: return
+            val ids = manager.getAppWidgetIds(ComponentName(context, TtsWidgetProvider::class.java))
+            if (ids.isEmpty()) return
+            val views = RemoteViews(context.packageName, R.layout.widget_tts)
+            views.setTextViewText(R.id.widget_title, display.title)
+            views.setTextViewText(R.id.widget_subtitle, display.subtitle)
+            val cover = loadCover(display.coverPath)
+            if (cover != null) views.setImageViewBitmap(R.id.widget_cover, cover)
+            else views.setImageViewResource(R.id.widget_cover, R.drawable.ic_stat_book)
+
+            if (display.bookId == null) {
+                views.setViewVisibility(R.id.widget_controls, View.GONE)
+                views.setViewVisibility(R.id.widget_idle, View.VISIBLE)
                 views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, null))
+            } else {
+                views.setViewVisibility(R.id.widget_controls, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_idle, View.GONE)
+                views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, display.bookId))
+                if (display.active) {
+                    views.setViewVisibility(R.id.widget_prev, View.VISIBLE)
+                    views.setViewVisibility(R.id.widget_next, View.VISIBLE)
+                    views.setViewVisibility(R.id.widget_stop, View.VISIBLE)
+                    views.setImageViewResource(R.id.widget_play, if (display.playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play)
+                    views.setOnClickPendingIntent(
+                        R.id.widget_play,
+                        serviceIntent(context, if (display.playing) TtsService.ACTION_PAUSE else TtsService.ACTION_RESUME, 103)
+                    )
+                    views.setOnClickPendingIntent(R.id.widget_prev, serviceIntent(context, TtsService.ACTION_PREV, 101))
+                    views.setOnClickPendingIntent(R.id.widget_next, serviceIntent(context, TtsService.ACTION_NEXT, 102))
+                    views.setOnClickPendingIntent(R.id.widget_stop, serviceIntent(context, TtsService.ACTION_STOP, 104))
+                } else {
+                    // No live TTS session: show only Play; opening the narration screen
+                    // starts the saved reading position automatically via its existing flow.
+                    views.setViewVisibility(R.id.widget_prev, View.GONE)
+                    views.setViewVisibility(R.id.widget_next, View.GONE)
+                    views.setViewVisibility(R.id.widget_stop, View.GONE)
+                    views.setImageViewResource(R.id.widget_play, R.drawable.ic_widget_play)
+                    views.setOnClickPendingIntent(R.id.widget_play, openAppIntent(context, display.bookId))
+                }
             }
             ids.forEach { manager.updateAppWidget(it, views) }
+        }
+
+        private fun loadCover(path: String?): Bitmap? {
+            if (path.isNullOrBlank()) return null
+            if (path == cachedCoverPath) return cachedCover
+            return runCatching {
+                val file = File(path)
+                if (!file.isFile) return null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(path, bounds)
+                var sample = 1
+                while (bounds.outWidth / (sample * 2) >= 160 && bounds.outHeight / (sample * 2) >= 200) sample *= 2
+                val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                BitmapFactory.decodeFile(path, opts)?.also {
+                    cachedCoverPath = path
+                    cachedCover = it
+                }
+            }.getOrNull()
         }
 
         private fun serviceIntent(context: Context, action: String, requestCode: Int): PendingIntent {
@@ -77,7 +182,7 @@ class TtsWidgetProvider : AppWidgetProvider() {
                 if (bookId != null) putExtra(MainActivity.EXTRA_OPEN_TTS_BOOK, bookId)
             }
             return PendingIntent.getActivity(
-                context, 201, intent,
+                context, if (bookId == null) 201 else 202, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
