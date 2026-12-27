@@ -763,21 +763,35 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
             PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT or
             PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_STOP
         val speed = state.speed.coerceAtLeast(0.1f)
+        // System media controls draw a seek bar from PlaybackState.position + state and
+        // MediaMetadata duration. TTS has no audio file duration, so use whole-book reader
+        // pages (falling back to paragraphs) as a monotonic progress unit, 1 unit = 1 s.
+        val totalUnits = state.readerPageTotal?.takeIf { it > 0 } ?: state.paragraphCount.coerceAtLeast(1)
+        val currentUnit = if (state.readerPageTotal != null && state.readerPage != null) {
+            (state.readerPage - 1).coerceIn(0, totalUnits)
+        } else {
+            state.paragraphIndex.coerceIn(0, totalUnits)
+        }
+        val durationMs = totalUnits.toLong() * 1000L
+        val positionMs = currentUnit.toLong() * 1000L
         val playbackState = when {
             !bookActive -> PlaybackState.Builder()
                 .setState(PlaybackState.STATE_STOPPED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f).build()
             state.isPlaying || state.isPreparing -> PlaybackState.Builder()
                 .setActions(actions)
+                .setBufferedPosition(durationMs)
                 .setState(
                     if (state.isPreparing) PlaybackState.STATE_BUFFERING else PlaybackState.STATE_PLAYING,
-                    PlaybackState.PLAYBACK_POSITION_UNKNOWN, speed
+                    positionMs, speed
                 ).build()
             state.isPaused -> PlaybackState.Builder()
                 .setActions(actions)
-                .setState(PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, speed).build()
+                .setBufferedPosition(durationMs)
+                .setState(PlaybackState.STATE_PAUSED, positionMs, speed).build()
             else -> PlaybackState.Builder()
                 .setActions(actions)
-                .setState(PlaybackState.STATE_STOPPED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, speed).build()
+                .setBufferedPosition(durationMs)
+                .setState(PlaybackState.STATE_STOPPED, positionMs, speed).build()
         }
         session.setPlaybackState(playbackState)
         if (!bookActive) return
@@ -793,6 +807,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
             .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, title)
             .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, state.author)
             .putString(MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION, state.author)
+            .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
         val artwork = artworkFor(state)
         if (artwork != null) {
             metadata.putBitmap(MediaMetadata.METADATA_KEY_ART, artwork)

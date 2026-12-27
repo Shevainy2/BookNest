@@ -488,9 +488,8 @@ fun ReaderScreen(
         val activeSession = state.bookId == bookId &&
             (state.isPlaying || state.isPreparing || state.isPaused)
         if (activeSession) {
-            // Do not restart from the top of the visible page. Pause the existing narration
-            // and open the TTS screen at its current paragraph.
-            if (state.isPlaying || state.isPreparing) TtsService.command(context, TtsService.ACTION_PAUSE)
+            // Keep the existing narration running uninterrupted. TtsScreen with a null
+            // anchor attaches to the live session instead of restarting from the page.
             onOpenTts(bookId, null)
         } else {
             onOpenTts(bookId, location.anchor)

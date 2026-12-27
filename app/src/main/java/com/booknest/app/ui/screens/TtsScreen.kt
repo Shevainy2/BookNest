@@ -149,17 +149,38 @@ fun TtsScreen(
     val active = tts.bookId == bookId
     val languageTag = book?.language?.takeIf { it.isNotBlank() } ?: settings.language
 
-    val paragraphs = remember(chapters) {
-        val result = mutableListOf<TtsParagraph>()
-        chapters.forEach { chapter ->
-            ReaderBlockCache.blocks(chapter).forEachIndexed { index, block ->
-                if (block.type != BlockType.IMAGE && block.type != BlockType.SEPARATOR && block.text.isNotBlank()) {
-                    result += TtsParagraph(chapter.chapterIndex, index, block.text.trim(), block.type)
+    val paragraphCacheKey = remember(bookId, chapters) {
+        "$bookId|${chapters.size}|${chapters.sumOf { it.blocksJson.length }}"
+    }
+    val paragraphsState by produceState<List<TtsParagraph>?>(
+        initialValue = TtsParagraphCache.get(paragraphCacheKey),
+        paragraphCacheKey, chapters
+    ) {
+        // produceState keeps its old value when keys change, so check the cache for the
+        // current key instead of checking `value == null` (which was already non-null from
+        // the initial empty-chapters composition).
+        val cached = TtsParagraphCache.get(paragraphCacheKey)
+        if (cached != null) {
+            value = cached
+        } else {
+            android.util.Log.d("BookNestPerf", "tts paragraphs start key=$paragraphCacheKey chapters=${chapters.size}")
+            value = withContext(Dispatchers.Default) {
+                val result = mutableListOf<TtsParagraph>()
+                chapters.forEach { chapter ->
+                    ReaderBlockCache.blocks(chapter).forEachIndexed { index, block ->
+                        if (block.type != BlockType.IMAGE && block.type != BlockType.SEPARATOR && block.text.isNotBlank()) {
+                            result += TtsParagraph(chapter.chapterIndex, index, block.text.trim(), block.type)
+                        }
+                    }
                 }
+                TtsParagraphCache.put(paragraphCacheKey, result)
+                android.util.Log.d("BookNestPerf", "tts paragraphs done key=$paragraphCacheKey size=${result.size}")
+                result
             }
         }
-        result
     }
+    val paragraphsReady = paragraphsState != null
+    val paragraphs = paragraphsState ?: emptyList()
 
     val listState = rememberLazyListState()
     var noText by remember { mutableStateOf(false) }
@@ -197,6 +218,7 @@ fun TtsScreen(
 
     fun playFrom(index: Int) {
         val current = book ?: return
+        if (!paragraphsReady) return
         if (paragraphs.isEmpty()) {
             noText = true
             return
@@ -244,9 +266,9 @@ fun TtsScreen(
     }
     val sleepRemaining = if (active) formatSleepRemaining(tts.sleepAt, sleepNow) else null
     val selectedSleepMinutes = if (active) tts.sleepTotalMinutes else 0
-    LaunchedEffect(loaded, book?.id, startAnchor) {
+    LaunchedEffect(loaded, book?.id, startAnchor, paragraphsReady, paragraphs.size) {
         val current = book ?: return@LaunchedEffect
-        if (!loaded || current.format == "PDF") return@LaunchedEffect
+        if (!loaded || chapters.isEmpty() || !paragraphsReady || current.format == "PDF") return@LaunchedEffect
         // An explicit start anchor always wins: narration must begin from the page that was
         // open in the reader, not from the previously interrupted paragraph. Only screens
         // opened without an anchor (e.g. from the notification) keep the existing session.
@@ -255,6 +277,7 @@ fun TtsScreen(
             noText = true
             return@LaunchedEffect
         }
+        noText = false
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
             !notificationAsked
@@ -392,7 +415,7 @@ fun TtsScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         val current = book
-        if (current == null || !loaded) {
+        if (current == null || !loaded || chapters.isEmpty() || !paragraphsReady) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else if (current.format == "PDF" || noText) {
             EmptyState(
@@ -911,3 +934,12 @@ private suspend fun ttsChapterImageDimensions(chapter: ChapterEntity, mediaDir: 
                 ImageDimensions(opts.outWidth, opts.outHeight)
             }.filterValues { it.width > 0 && it.height > 0 }
     }
+
+/** Keeps the last two prepared TTS paragraph lists so reopening the narration screen is instant. */
+private object TtsParagraphCache {
+    private val cache = object : LinkedHashMap<String, List<TtsParagraph>>(4, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<TtsParagraph>>?): Boolean = size > 2
+    }
+    @Synchronized fun get(key: String): List<TtsParagraph>? = cache[key]
+    @Synchronized fun put(key: String, value: List<TtsParagraph>) { cache[key] = value }
+}

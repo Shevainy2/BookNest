@@ -65,6 +65,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -122,6 +123,7 @@ fun LibraryScreen(
     onMenu: () -> Unit,
     onOpenBook: (String) -> Unit,
     onReadBook: (String) -> Unit,
+    onOpenTts: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenShelf: (String) -> Unit,
     onOpenCollection: (String) -> Unit,
@@ -210,7 +212,7 @@ fun LibraryScreen(
             when (tab) {
                 0 -> LibraryTabContent(
                     books = books, settings = settings, query = query,
-                    onOpenBook = onOpenBook, onReadBook = onReadBook, onImport = { showImportSheet = true },
+                    onOpenBook = onOpenBook, onReadBook = onReadBook, onOpenTts = onOpenTts, onImport = { showImportSheet = true },
                     onSamples = { importVm.importSamples() },
                     onSort = { value -> settingsVm.update { it.copy(sort = value.storage) } },
                     onFilter = { value -> settingsVm.update { it.copy(filter = value.storage) } },
@@ -305,6 +307,7 @@ private fun LibraryTabContent(
     query: String,
     onOpenBook: (String) -> Unit,
     onReadBook: (String) -> Unit,
+    onOpenTts: (String) -> Unit,
     onImport: () -> Unit,
     onSamples: () -> Unit,
     onSort: (LibrarySort) -> Unit,
@@ -345,6 +348,14 @@ private fun LibraryTabContent(
     // Do not restore a scroll index saved with the old layout (it had the hero and a top
     // tab row before the book list); otherwise the new Continue-reading card can be skipped.
     val listState = remember { LazyListState() }
+    var hadContinueBook by remember { mutableStateOf(false) }
+    LaunchedEffect(continueBook?.id) {
+        // Books arrive asynchronously. If the Continue card is prepended after the list has
+        // already anchored on the "Моя библиотека" header, LazyColumn would leave it above
+        // the viewport; bring it into view when it first appears.
+        if (continueBook != null && !hadContinueBook) listState.scrollToItem(0)
+        hadContinueBook = continueBook != null
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         columns = when {
             maxWidth >= 840.dp -> 5
@@ -360,7 +371,11 @@ private fun LibraryTabContent(
         ) {
             if (continueBook != null && query.isBlank()) {
                 item(key = "continue") {
-                    ContinueReadingCard(continueBook) { onReadBook(continueBook.id) }
+                    ContinueReadingCard(
+                        book = continueBook,
+                        onContinue = { onReadBook(continueBook.id) },
+                        onOpenTts = { onOpenTts(continueBook.id) }
+                    )
                 }
             }
             item(key = "library_header") {
@@ -444,11 +459,11 @@ private fun LibraryTabContent(
 }
 
 @Composable
-private fun ContinueReadingCard(book: BookEntity, onContinue: () -> Unit) {
+private fun ContinueReadingCard(book: BookEntity, onContinue: () -> Unit, onOpenTts: () -> Unit) {
     val context = LocalContext.current
     val tts by TtsController.state.collectAsStateWithLifecycle()
     val ttsActive = tts.bookId == book.id && (tts.isPlaying || tts.isPreparing || tts.isPaused)
-    NestCard(modifier = Modifier.fillMaxWidth(), onClick = onContinue) {
+    NestCard(modifier = Modifier.fillMaxWidth(), onClick = { if (ttsActive) onOpenTts() else onContinue() }) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
