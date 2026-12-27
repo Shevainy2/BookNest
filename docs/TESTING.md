@@ -11,7 +11,7 @@ cd E:\DEVELOP\BookNest
 .\gradlew.bat :formats:test :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --console=plain
 ```
 
-Результат для 1.4.6: **BUILD SUCCESSFUL** (110 actionable tasks; `assembleRelease` прошёл `lintVitalRelease`, debug/release подписаны одним debug-ключом). GitHub Actions workflow `Release APK` для тегов `v1.3.0` … `v1.4.6` завершился успешно, релизы опубликованы.
+Результат для 1.4.7: **BUILD SUCCESSFUL** (110 actionable tasks; `assembleRelease` прошёл `lintVitalRelease`, debug/release подписаны одним debug-ключом). GitHub Actions workflow `Release APK` для тегов `v1.3.0` … `v1.4.7` завершился успешно, релизы опубликованы.
 
 ### `:formats:test` — 48 тестов, 0 ошибок, 0 пропусков
 
@@ -33,7 +33,7 @@ cd E:\DEVELOP\BookNest
 
 ## 2. Ручная проверка на эмуляторе
 
-APK версии 1.4.6 установлен командой `adb install -r artifacts\BookNest-1.4.6-debug.apk`; запуск — через launcher. Ниже перечислены реально выполненные сценарии.
+APK версии 1.4.7 установлен командой `adb install -r artifacts\BookNest-1.4.7-debug.apk`; запуск — через launcher. Ниже перечислены реально выполненные сценарии.
 
 | Сценарий | Результат | Наблюдения |
 |---|---|---|
@@ -311,6 +311,13 @@ APK версии 1.4.6 установлен командой `adb install -r art
 - На эмуляторе (1.4.6) выполнен свайп с удержанием: в середине жеста (скриншот 293) видна изогнутая граница листа и непрозрачная страница без просвечивания текста; после завершения страница сменилась (скриншот 292). Ошибок в logcat нет.
 - Автотесты: 48 + 25 = 73, все проходят; локальная и CI-сборки 1.4.6 успешны, GitHub Release v1.4.6 опубликован.
 
+### 2.34. Проверка 1.4.7 (ошибка загрузки виджета, обложка и запуск TTS)
+
+- Причина «Ошибка при загрузке виджета»: в `widget_tts.xml` использовались обычные `<View>`-распорки, не входящие в whitelist классов RemoteViews; launcher падал при инфляции. Layout пересобран только на `LinearLayout`/`RelativeLayout`/`ImageView`/`ImageButton`/`TextView`, распорки заменены `layout_marginEnd`, `layout_weight` и `layout_alignParentEnd`.
+- `TtsWidgetProvider`: при активном TTS показывает `coverPath`/название/страницу из `TtsUiState`, обновляет play/pause и управляет `TtsService`; при отсутствии сессии находит текущую читаемую книгу через Hilt EntryPoint → `LibraryRepository.getAllBooks()` (приоритет READING с progress<0.999), декодирует обложку в уменьшенном размере и кэширует Bitmap. Без сессии остаётся только Play: PendingIntent открывает `MainActivity` с `EXTRA_OPEN_TTS_BOOK`, TtsScreen автоматически запускает озвучивание с сохранённой позиции. При отсутствии читаемой книги — «Озвучивание не запущено».
+- На эмуляторе API 30 после установки 1.4.7 лаунчер в списке виджетов показывает «BookNest — Озвучивание BookNest, 4×2» (провайдер зарегистрирован, инфляция списка прошла). Автоматически перетащить виджет на домашний экран через adb не удалось, поэтому визуальный вид размещённого виджета и нажатие Play с него вручную не проверены; проверены сборка, регистрация провайдера и список виджетов.
+- Автотесты: 48 + 25 = 73, все проходят; локальная и CI-сборки 1.4.7 успешны, GitHub Release v1.4.7 опубликован.
+
 ## 3. Найденные при проверке и исправленные дефекты
 
 1. **JVM-API, отсутствующие на Android:** `InputStream.readNBytes` и StAX `XMLInputFactory` в `:formats` проходили JVM-тесты, но падали на API 30. Заменены на совместимое чтение и SAX-парсер; после этого импорт FB2 на эмуляторе прошёл.
@@ -337,8 +344,8 @@ APK версии 1.4.6 установлен командой `adb install -r art
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `BookNest-1.4.6-debug.apk` (GitHub Release v1.4.6) | 21 884 499 байт | `b9a23b50656bb35c3d2f41023acba44d927e2cbe772eedc588ce4593e55bf6fc` |
-| `BookNest-1.4.6-release-debug-signed.apk` (GitHub Release v1.4.6) | 14 750 110 байт | `255d028e845dbe017c035549da6e91caa2494f0b19d778d1394c8c8d045a70ed` |
+| `BookNest-1.4.7-debug.apk` (GitHub Release v1.4.7) | 21 885 055 байт | `8664193fbf6de54a27b54110b1fd13e00d0bb9189ee9fa9c0fe820032a086c95` |
+| `BookNest-1.4.7-release-debug-signed.apk` (GitHub Release v1.4.7) | 14 750 542 байта | `13fe64666f5803013dd997ed0fbc54ea2edba353c3675ba1ad6cf2906bf95197` |
 
 Release-файл — **не** production-подпись: он собран для проверки release-ветки и подписан debug-ключом, так как `BOOKNEST_KEYSTORE_*` не заданы. Для публикации нужна собственная подпись (см. [RELEASE.md](RELEASE.md)).
 
