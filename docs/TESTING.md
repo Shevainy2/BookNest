@@ -337,8 +337,8 @@ APK версии 1.4.6 установлен командой `adb install -r art
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `BookNest-1.4.4-debug.apk` (GitHub Release v1.4.4) | 21 857 901 байт | `ea3a49e7e6a66550822ed2ec218e1281483298011e96ca5611bdaf64d1bebbec` |
-| `BookNest-1.4.4-release-debug-signed.apk` (GitHub Release v1.4.4) | 14 740 942 байта | `117192e3905884f03add8b80fbc485451f4530f667a178153fc62c6baf7d4518` |
+| `BookNest-1.4.6-debug.apk` (GitHub Release v1.4.6) | 21 884 499 байт | `b9a23b50656bb35c3d2f41023acba44d927e2cbe772eedc588ce4593e55bf6fc` |
+| `BookNest-1.4.6-release-debug-signed.apk` (GitHub Release v1.4.6) | 14 750 110 байт | `255d028e845dbe017c035549da6e91caa2494f0b19d778d1394c8c8d045a70ed` |
 
 Release-файл — **не** production-подпись: он собран для проверки release-ветки и подписан debug-ключом, так как `BOOKNEST_KEYSTORE_*` не заданы. Для публикации нужна собственная подпись (см. [RELEASE.md](RELEASE.md)).
 
