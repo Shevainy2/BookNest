@@ -677,4 +677,7 @@
     <string name="attach_file_merged">Файл уже есть в библиотеке — дневниковая запись объединена с книгой «%1$s»</string>
     <string name="attach_file_error">Не удалось добавить файл: %1$s</string>
     <string name="attach_file_duplicate">Не удалось объединить: файл уже принадлежит книге «%1$s»</string>
+    <string name="tts_widget_label" formatted="false">Озвучивание BookNest</string>
+    <string name="tts_widget_description" formatted="false">Управление озвучиванием текущей книги</string>
+    <string name="tts_widget_idle" formatted="false">Озвучивание не запущено</string>
 </resources>

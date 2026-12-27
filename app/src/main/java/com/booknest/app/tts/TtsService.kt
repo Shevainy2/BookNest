@@ -756,6 +756,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun updateMediaSessionState(state: TtsUiState) {
+        TtsWidgetProvider.update(this, state)
         val session = mediaSession ?: return
         val bookActive = state.bookId != null
         session.isActive = bookActive
@@ -891,6 +892,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         tts = null
         serviceScope.cancel()
         TtsController.set { it.copy(isPlaying = false, isPreparing = false) }
+        TtsWidgetProvider.update(this, TtsController.state.value)
         super.onDestroy()
     }
 

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -297,25 +298,25 @@ fun ReadingSettingsScreen(settingsVm: SettingsViewModel, onBack: () -> Unit) {
                             }
                             Switch(checked = settings.nightScheduleEnabled, onCheckedChange = { checked -> settingsVm.update { it.copy(nightScheduleEnabled = checked) } })
                         }
-                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.reading_night_from), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(0.6f))
-                            OutlinedButton(
-                                onClick = { showTimePicker(context, settings.nightStartMinute) { m -> settingsVm.update { it.copy(nightStartMinute = m) } } },
-                                modifier = Modifier.weight(0.4f), shape = RoundedCornerShape(14.dp)
-                            ) { Text(formatMinute(settings.nightStartMinute)) }
-                            Text(stringResource(R.string.reading_night_to), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(0.4f))
-                            OutlinedButton(
-                                onClick = { showTimePicker(context, settings.nightEndMinute) { m -> settingsVm.update { it.copy(nightEndMinute = m) } } },
-                                modifier = Modifier.weight(0.5f), shape = RoundedCornerShape(14.dp)
-                            ) { Text(formatMinute(settings.nightEndMinute)) }
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            NightTimeField(
+                                label = stringResource(R.string.reading_night_from),
+                                value = formatMinute(settings.nightStartMinute),
+                                modifier = Modifier.weight(1f)
+                            ) { showTimePicker(context, settings.nightStartMinute) { m -> settingsVm.update { it.copy(nightStartMinute = m) } } }
+                            NightTimeField(
+                                label = stringResource(R.string.reading_night_to),
+                                value = formatMinute(settings.nightEndMinute),
+                                modifier = Modifier.weight(1f)
+                            ) { showTimePicker(context, settings.nightEndMinute) { m -> settingsVm.update { it.copy(nightEndMinute = m) } } }
                         }
                         SettingSlider(stringResource(R.string.reading_night_warmth), "${(settings.nightWarmth * 100).roundToInt()}%", settings.nightWarmth, 0f..1f) { value ->
                             settingsVm.update { it.copy(nightWarmth = value) }
                         }
                         Text(stringResource(R.string.reading_night_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.reading_brightness), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        }
                         SettingSlider(stringResource(R.string.reading_brightness), "${(reader.brightness * 100).roundToInt()}%", reader.brightness, 0.4f..1f) { value ->
                             settingsVm.updateReader { it.copy(brightness = value) }
                         }
@@ -410,6 +411,33 @@ private fun ColorSwatches(colors: List<String>, selectedHex: String, onSelect: (
                 Modifier.size(34.dp).clip(CircleShape).background(parseHexColor(hex, Color.Gray))
                     .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
                     .clickable { onSelect(hex) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun NightTimeField(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier) {
+        Text(
+            label, style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 2.dp, bottom = 4.dp)
+        )
+        OutlinedButton(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = RoundedCornerShape(16.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp)
+        ) {
+            Icon(
+                Icons.Rounded.Schedule, contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                value, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false
             )
         }
     }
