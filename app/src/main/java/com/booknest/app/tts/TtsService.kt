@@ -15,6 +15,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -47,6 +51,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.max
+import kotlin.math.sqrt
 
 @AndroidEntryPoint
 class TtsService : Service(), TextToSpeech.OnInitListener {
@@ -66,12 +71,47 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var audioFocusRequest: AudioFocusRequest? = null
     private var sleepRunnable: Runnable? = null
+    private var sleepSensorManager: SensorManager? = null
+    private var sleepTotalMinutes = 0
+    private var sleepGravity = FloatArray(3)
+    private var sleepGravityReady = false
+    private var sleepLastMotionResetAt = 0L
+    private var sleepSensorListener: SensorEventListener? = null
     private var stallWatchdog: Runnable? = null
     private var activeVoiceFallbackTried = false
     private var noisyRegistered = false
     private var mediaSession: MediaSession? = null
     private var coverCachePath: String? = null
     private var coverCache: Bitmap? = null
+
+    private val sleepMotionListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            if (sleepTotalMinutes <= 0) return
+            val values = event.values
+            if (!sleepGravityReady) {
+                sleepGravity[0] = values[0]; sleepGravity[1] = values[1]; sleepGravity[2] = values[2]
+                sleepGravityReady = true
+                return
+            }
+            // Low-pass gravity, then look at linear acceleration. Tiny hand jitter is ignored;
+            // picking the phone up / turning it over resets the countdown to the chosen time.
+            val alpha = 0.8f
+            sleepGravity[0] = alpha * sleepGravity[0] + (1f - alpha) * values[0]
+            sleepGravity[1] = alpha * sleepGravity[1] + (1f - alpha) * values[1]
+            sleepGravity[2] = alpha * sleepGravity[2] + (1f - alpha) * values[2]
+            val lx = values[0] - sleepGravity[0]
+            val ly = values[1] - sleepGravity[1]
+            val lz = values[2] - sleepGravity[2]
+            val linear = sqrt(lx * lx + ly * ly + lz * lz)
+            val now = SystemClock.elapsedRealtime()
+            if (linear > 1.4f && now - sleepLastMotionResetAt > 1500L) {
+                sleepLastMotionResetAt = now
+                resetSleepTimerAfterMovement()
+            }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
 
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -559,27 +599,81 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
     private fun setSleepTimer(minutes: Int) {
         cancelSleepTimer()
         if (minutes <= 0) {
-            TtsController.set { it.copy(sleepAt = null) }
+            TtsController.set { it.copy(sleepAt = null, sleepTotalMinutes = 0) }
             updateNotification()
             return
         }
-        val sleepAt = System.currentTimeMillis() + minutes * 60_000L
-        TtsController.set { it.copy(sleepAt = sleepAt) }
+        sleepTotalMinutes = minutes.coerceIn(1, 240)
+        TtsController.set {
+            it.copy(
+                sleepAt = System.currentTimeMillis() + sleepTotalMinutes * 60_000L,
+                sleepTotalMinutes = sleepTotalMinutes
+            )
+        }
+        scheduleSleepTimeout(sleepTotalMinutes * 60_000L)
+        registerSleepSensor()
+        updateNotification()
+    }
+
+    /** Posts the timeout runnable; called again whenever movement resets the countdown. */
+    private fun scheduleSleepTimeout(delayMs: Long) {
+        sleepRunnable?.let { mainHandler.removeCallbacks(it) }
         val runnable = Runnable {
             sleepRunnable = null
-            TtsController.set { it.copy(sleepAt = null) }
+            unregisterSleepSensor()
+            sleepTotalMinutes = 0
+            TtsController.set { it.copy(sleepAt = null, sleepTotalMinutes = 0) }
             if (TtsController.state.value.isPlaying) pauseInternal(bySystem = true)
             updateNotification()
         }
         sleepRunnable = runnable
-        mainHandler.postDelayed(runnable, minutes * 60_000L)
+        mainHandler.postDelayed(runnable, delayMs)
+    }
+
+    private fun registerSleepSensor() {
+        val manager = getSystemService(SensorManager::class.java) ?: return
+        val accelerometer = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+        sleepGravity.fill(0f)
+        sleepGravityReady = false
+        sleepLastMotionResetAt = 0L
+        runCatching {
+            manager.registerListener(sleepMotionListener, accelerometer, SensorManager.SENSOR_DELAY_NORMAL, mainHandler)
+            sleepSensorManager = manager
+            sleepSensorListener = sleepMotionListener
+        }
+    }
+
+    private fun unregisterSleepSensor() {
+        sleepSensorManager?.let { manager ->
+            sleepSensorListener?.let { runCatching { manager.unregisterListener(it) } }
+        }
+        sleepSensorManager = null
+        sleepSensorListener = null
+        sleepGravityReady = false
+    }
+
+    /** Phone moved while the timer is active: restart the countdown from the selected value. */
+    private fun resetSleepTimerAfterMovement() {
+        if (sleepTotalMinutes <= 0) return
+        val delayMs = sleepTotalMinutes * 60_000L
+        TtsController.set {
+            it.copy(
+                sleepAt = System.currentTimeMillis() + delayMs,
+                sleepTotalMinutes = sleepTotalMinutes
+            )
+        }
+        scheduleSleepTimeout(delayMs)
         updateNotification()
     }
 
     private fun cancelSleepTimer() {
         sleepRunnable?.let { mainHandler.removeCallbacks(it) }
         sleepRunnable = null
-        if (TtsController.state.value.sleepAt != null) TtsController.set { it.copy(sleepAt = null) }
+        unregisterSleepSensor()
+        sleepTotalMinutes = 0
+        if (TtsController.state.value.sleepAt != null || TtsController.state.value.sleepTotalMinutes != 0) {
+            TtsController.set { it.copy(sleepAt = null, sleepTotalMinutes = 0) }
+        }
     }
 
     private fun fail(message: String) {

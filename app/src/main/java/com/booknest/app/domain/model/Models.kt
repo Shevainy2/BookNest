@@ -115,6 +115,8 @@ data class AppSettings(
     val ttsSpeed: Float = 1f,
     val ttsPitch: Float = 1f,
     val ttsVoice: String? = null,
+    /** "right" — progress left, transport controls right; "left" — the opposite. */
+    val ttsHandedness: String = "right",
     val autoBackupEnabled: Boolean = false,
     val lastBackupAt: Long = 0L,
     val syncFolderUri: String? = null,

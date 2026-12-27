@@ -553,6 +553,11 @@
     <string name="tts_sleep_minutes" formatted="false">Минуты</string>
     <string name="tts_sleep_off" formatted="false">Выкл.</string>
     <string name="tts_sleep_remaining">Осталось: %1$d мин</string>
+    <string name="tts_sleep_remaining_time">Осталось %1$s</string>
+    <string name="tts_handedness_title" formatted="false">Расположение управления</string>
+    <string name="tts_handedness_right" formatted="false">Для правой руки</string>
+    <string name="tts_handedness_left" formatted="false">Для левой руки</string>
+    <string name="tts_handedness_note" formatted="false">Для правой руки прогресс слева, кнопки управления справа; для левой — наоборот.</string>
     <string name="tts_sleep_timer" formatted="false">Таймер сна</string>
     <string name="tts_speed" formatted="false">Скорость</string>
     <string name="tts_stop" formatted="false">Остановить</string>

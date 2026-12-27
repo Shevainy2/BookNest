@@ -36,6 +36,8 @@ data class TtsUiState(
     val selectedVoice: String? = null,
     val voices: List<TtsVoiceInfo> = emptyList(),
     val sleepAt: Long? = null,
+    /** Originally selected sleep duration; unchanged when movement resets the countdown. */
+    val sleepTotalMinutes: Int = 0,
     val error: String? = null,
     /** Monotonic counter incremented only when the last paragraph finishes naturally. */
     val completionToken: Long = 0L

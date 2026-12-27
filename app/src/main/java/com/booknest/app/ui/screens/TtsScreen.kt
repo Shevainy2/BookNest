@@ -66,6 +66,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -120,6 +121,7 @@ import com.booknest.app.ui.viewmodel.ReaderViewModel
 import com.booknest.app.ui.viewmodel.SettingsViewModel
 import com.booknest.formats.BlockType
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
@@ -166,7 +168,6 @@ fun TtsScreen(
     var showVoices by remember { mutableStateOf(false) }
     var showCustomSleep by remember { mutableStateOf(false) }
     var customSleepText by remember { mutableStateOf("15") }
-    var sleepMinutes by remember { mutableIntStateOf(0) }
     var speed by remember(bookId) { mutableStateOf(settings.ttsSpeed) }
     var pitch by remember(bookId) { mutableStateOf(settings.ttsPitch) }
     var notificationAsked by remember { mutableStateOf(false) }
@@ -230,9 +231,19 @@ fun TtsScreen(
             pitch = tts.pitch
         }
     }
-    LaunchedEffect(tts.sleepAt) {
-        sleepMinutes = if (tts.sleepAt == null) 0 else (((tts.sleepAt!! - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1)).toInt()
+    val sleepNow by produceState(initialValue = System.currentTimeMillis(), tts.sleepAt) {
+        if (tts.sleepAt == null) {
+            value = System.currentTimeMillis()
+            return@produceState
+        }
+        while (true) {
+            value = System.currentTimeMillis()
+            if (value >= tts.sleepAt!!) break
+            delay(500)
+        }
     }
+    val sleepRemaining = if (active) formatSleepRemaining(tts.sleepAt, sleepNow) else null
+    val selectedSleepMinutes = if (active) tts.sleepTotalMinutes else 0
     LaunchedEffect(loaded, book?.id, startAnchor) {
         val current = book ?: return@LaunchedEffect
         if (!loaded || current.format == "PDF") return@LaunchedEffect
@@ -475,62 +486,42 @@ fun TtsScreen(
                 }
                 // Playback controls live at the bottom so they are reachable with one hand.
                 Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                    val leftHanded = settings.ttsHandedness == "left"
+                    val chapterTitle = chapterForPages?.title ?: stringResource(R.string.tts_title)
+                    val pageText = if (displayPageForTts != null && displayTotalForTts != null) {
+                        stringResource(R.string.reader_page_of, displayPageForTts, displayTotalForTts.coerceAtLeast(1))
+                    } else {
+                        stringResource(R.string.tts_page_loading)
+                    }
+                    val progress = if (active) (tts.paragraphIndex + 1f) / total else 0f
                     Row(
                         Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(
-                            onClick = { if (active) TtsService.command(context, TtsService.ACTION_PREV) },
-                            enabled = active, modifier = Modifier.size(40.dp)
-                        ) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.tts_previous), modifier = Modifier.size(28.dp)) }
-                        Surface(
-                            shape = CircleShape, color = MaterialTheme.colorScheme.primary,
-                            shadowElevation = 3.dp, modifier = Modifier.size(52.dp).clickable {
+                        if (!leftHanded) {
+                            TtsPlaybackProgress(
+                                chapterTitle, progress, pageText, sleepRemaining,
+                                Modifier.weight(1f).padding(end = 8.dp)
+                            )
+                        }
+                        TtsTransportControls(
+                            active = active, playing = isPlayingUi,
+                            preparing = active && tts.isPreparing && !tts.isPlaying,
+                            onPrev = { if (active) TtsService.command(context, TtsService.ACTION_PREV) },
+                            onPlayPause = {
                                 when {
                                     !active -> playFrom(savedStartIndex(current))
                                     tts.isPlaying || tts.isPreparing -> TtsService.command(context, TtsService.ACTION_PAUSE)
                                     tts.isPaused -> TtsService.command(context, TtsService.ACTION_RESUME)
                                     else -> playFrom(if (tts.paragraphIndex >= paragraphs.lastIndex) 0 else tts.paragraphIndex.coerceAtLeast(0))
                                 }
-                            }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                if (active && tts.isPreparing && !tts.isPlaying) {
-                                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.5.dp, modifier = Modifier.size(23.dp))
-                                } else {
-                                    Icon(
-                                        if (isPlayingUi) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                        stringResource(if (isPlayingUi) R.string.tts_pause else R.string.tts_resume),
-                                        tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(29.dp)
-                                    )
-                                }
-                            }
-                        }
-                        IconButton(
-                            onClick = { if (active) TtsService.command(context, TtsService.ACTION_NEXT) },
-                            enabled = active, modifier = Modifier.size(40.dp)
-                        ) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.tts_next), modifier = Modifier.size(28.dp)) }
-                        Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                            Text(
-                                chapterForPages?.title ?: stringResource(R.string.tts_title),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis
-                            )
-                            LinearProgressIndicator(
-                                progress = { if (active) (tts.paragraphIndex + 1f) / total else 0f },
-                                modifier = Modifier.fillMaxWidth().height(5.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
-                            Text(
-                                if (displayPageForTts != null && displayTotalForTts != null) {
-                                    stringResource(R.string.reader_page_of, displayPageForTts, displayTotalForTts.coerceAtLeast(1))
-                                } else {
-                                    stringResource(R.string.tts_page_loading)
-                                },
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 4.dp), maxLines = 1, overflow = TextOverflow.Ellipsis
+                            },
+                            onNext = { if (active) TtsService.command(context, TtsService.ACTION_NEXT) }
+                        )
+                        if (leftHanded) {
+                            TtsPlaybackProgress(
+                                chapterTitle, progress, pageText, sleepRemaining,
+                                Modifier.weight(1f).padding(start = 8.dp)
                             )
                         }
                     }
@@ -619,11 +610,47 @@ fun TtsScreen(
                 NestCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Tune, null, tint = MaterialTheme.colorScheme.primary)
+                            Text(
+                                stringResource(R.string.tts_handedness_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(start = 8.dp).weight(1f)
+                            )
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(top = 10.dp)
+                        ) {
+                            PillTag(
+                                stringResource(R.string.tts_handedness_right),
+                                selected = settings.ttsHandedness != "left",
+                                onClick = { settingsVm.update { it.copy(ttsHandedness = "right") } }
+                            )
+                            PillTag(
+                                stringResource(R.string.tts_handedness_left),
+                                selected = settings.ttsHandedness == "left",
+                                onClick = { settingsVm.update { it.copy(ttsHandedness = "left") } }
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.tts_handedness_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+                }
+                NestCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Bedtime, null, tint = MaterialTheme.colorScheme.primary)
                             Text(stringResource(R.string.tts_sleep_timer), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp).weight(1f))
-                            if (active && tts.sleepAt != null) {
-                                val remaining = ((tts.sleepAt!! - System.currentTimeMillis()) / 60_000L).coerceAtLeast(1)
-                                Text(stringResource(R.string.tts_sleep_remaining, remaining), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            if (active && sleepRemaining != null) {
+                                Text(
+                                    stringResource(R.string.tts_sleep_remaining_time, sleepRemaining),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary
+                                )
                             }
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
@@ -635,14 +662,13 @@ fun TtsScreen(
                                 30 to stringResource(R.string.tts_sleep_30),
                                 60 to stringResource(R.string.tts_sleep_60)
                             ).forEach { (minutes, label) ->
-                                PillTag(label, selected = sleepMinutes == minutes && (minutes != 0 || tts.sleepAt == null), onClick = {
-                                    sleepMinutes = minutes
+                                PillTag(label, selected = selectedSleepMinutes == minutes, onClick = {
                                     TtsService.setSleep(context, minutes)
                                 })
                             }
                             PillTag(
                                 stringResource(R.string.tts_sleep_custom),
-                                selected = sleepMinutes > 0 && sleepMinutes !in listOf(5, 10, 15, 30, 60),
+                                selected = selectedSleepMinutes > 0 && selectedSleepMinutes !in listOf(5, 10, 15, 30, 60),
                                 onClick = { showCustomSleep = true }
                             )
                         }
@@ -753,7 +779,6 @@ fun TtsScreen(
                     enabled = customSleepText.toIntOrNull()?.let { it in 1..240 } == true,
                     onClick = {
                         val minutes = customSleepText.toIntOrNull()?.coerceIn(1, 240) ?: 15
-                        sleepMinutes = minutes
                         TtsService.setSleep(context, minutes)
                         showCustomSleep = false
                     }
@@ -762,6 +787,89 @@ fun TtsScreen(
             dismissButton = { TextButton(onClick = { showCustomSleep = false }) { Text(stringResource(R.string.cancel)) } }
         )
     }
+}
+
+@Composable
+private fun TtsTransportControls(
+    active: Boolean,
+    playing: Boolean,
+    preparing: Boolean,
+    onPrev: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onPrev, enabled = active, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.tts_previous), modifier = Modifier.size(28.dp))
+        }
+        Surface(
+            shape = CircleShape, color = MaterialTheme.colorScheme.primary,
+            shadowElevation = 3.dp, modifier = Modifier.size(52.dp).clickable(onClick = onPlayPause)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (preparing) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.5.dp, modifier = Modifier.size(23.dp))
+                } else {
+                    Icon(
+                        if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        stringResource(if (playing) R.string.tts_pause else R.string.tts_resume),
+                        tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(29.dp)
+                    )
+                }
+            }
+        }
+        IconButton(onClick = onNext, enabled = active, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Rounded.SkipNext, stringResource(R.string.tts_next), modifier = Modifier.size(28.dp))
+        }
+    }
+}
+
+@Composable
+private fun TtsPlaybackProgress(
+    chapterTitle: String,
+    progress: Float,
+    pageText: String,
+    sleepRemaining: String?,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier) {
+        Text(
+            chapterTitle, style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(5.dp),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+        Text(
+            pageText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp), maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+        if (sleepRemaining != null) {
+            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Rounded.Bedtime, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    stringResource(R.string.tts_sleep_remaining_time, sleepRemaining),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 4.dp), maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+private fun formatSleepRemaining(sleepAt: Long?, now: Long): String? {
+    if (sleepAt == null) return null
+    val totalSeconds = ((sleepAt - now).coerceAtLeast(0L) + 999L) / 1000L
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return String.format(Locale.US, "%02d:%02d", minutes, seconds)
 }
 
 @Composable
