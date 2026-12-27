@@ -11,7 +11,7 @@ cd E:\DEVELOP\BookNest
 .\gradlew.bat :formats:test :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --console=plain
 ```
 
-Результат для 1.4.7: **BUILD SUCCESSFUL** (110 actionable tasks; `assembleRelease` прошёл `lintVitalRelease`, debug/release подписаны одним debug-ключом). GitHub Actions workflow `Release APK` для тегов `v1.3.0` … `v1.4.7` завершился успешно, релизы опубликованы.
+Результат для 1.4.9: **BUILD SUCCESSFUL** (110 actionable tasks; `assembleRelease` прошёл `lintVitalRelease`, debug/release подписаны одним debug-ключом). GitHub Actions workflow `Release APK` для тегов `v1.3.0` … `v1.4.9` завершился успешно, релизы опубликованы.
 
 ### `:formats:test` — 48 тестов, 0 ошибок, 0 пропусков
 
@@ -33,7 +33,7 @@ cd E:\DEVELOP\BookNest
 
 ## 2. Ручная проверка на эмуляторе
 
-APK версии 1.4.7 установлен командой `adb install -r artifacts\BookNest-1.4.7-debug.apk`; запуск — через launcher. Ниже перечислены реально выполненные сценарии.
+APK версии 1.4.9 установлен командой `adb install -r artifacts\BookNest-1.4.9-debug.apk`; запуск — через launcher. Ниже перечислены реально выполненные сценарии.
 
 | Сценарий | Результат | Наблюдения |
 |---|---|---|
@@ -318,6 +318,11 @@ APK версии 1.4.7 установлен командой `adb install -r art
 - На эмуляторе API 30 после установки 1.4.7 лаунчер в списке виджетов показывает «BookNest — Озвучивание BookNest, 4×2» (провайдер зарегистрирован, инфляция списка прошла). Автоматически перетащить виджет на домашний экран через adb не удалось, поэтому визуальный вид размещённого виджета и нажатие Play с него вручную не проверены; проверены сборка, регистрация провайдера и список виджетов.
 - Автотесты: 48 + 25 = 73, все проходят; локальная и CI-сборки 1.4.7 успешны, GitHub Release v1.4.7 опубликован.
 
+### 2.35. Проверка 1.4.8–1.4.9 (крупная обложка и страница чтения на виджете)
+
+- 1.4.8: в `widget_tts.xml` размер обложки увеличен 46×58 dp → **74×104 dp**, `tts_widget_info.xml`: `minHeight 110 → 180 dp`, `targetCellHeight 2 → 3`; остальные элементы не менялись. Сборка и тесты успешны; на реальном рабочем столе увеличенный виджет не проверялся (перетаскивание виджета через adb ранее не удалось).
+- 1.4.9: `LibraryRepository.latestReadingProgress(bookId)` → `ReadingProgressDao.latestForBook`; `TtsWidgetProvider.currentReading` возвращает книгу + последнюю запись прогресса. Без активного TTS subtitle: «Страница X из Y» (если `totalPages > 0`) или «Страница X»; при активном TTS уже использовались `readerPage`/`readerPageTotal` из `TtsUiState` (fallback — автор). Добавлена строка `tts_widget_page`. Сборка/тесты успешны; визуально на рабочем столе не проверялось по той же причине.
+
 ## 3. Найденные при проверке и исправленные дефекты
 
 1. **JVM-API, отсутствующие на Android:** `InputStream.readNBytes` и StAX `XMLInputFactory` в `:formats` проходили JVM-тесты, но падали на API 30. Заменены на совместимое чтение и SAX-парсер; после этого импорт FB2 на эмуляторе прошёл.
@@ -344,8 +349,8 @@ APK версии 1.4.7 установлен командой `adb install -r art
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `BookNest-1.4.7-debug.apk` (GitHub Release v1.4.7) | 21 885 055 байт | `8664193fbf6de54a27b54110b1fd13e00d0bb9189ee9fa9c0fe820032a086c95` |
-| `BookNest-1.4.7-release-debug-signed.apk` (GitHub Release v1.4.7) | 14 750 542 байта | `13fe64666f5803013dd997ed0fbc54ea2edba353c3675ba1ad6cf2906bf95197` |
+| `BookNest-1.4.9-debug.apk` (GitHub Release v1.4.9) | 21 885 887 байт | `6fe1470dd465b18c3451cfa9c0299115e1918fe7f15047c22414ab18484e58c4` |
+| `BookNest-1.4.9-release-debug-signed.apk` (GitHub Release v1.4.9) | 14 751 242 байта | `3564504052fe8ab956ab7683d01ef88a0732f6ffe6763c380c6ea5b00cbec63d` |
 
 Release-файл — **не** production-подпись: он собран для проверки release-ветки и подписан debug-ключом, так как `BOOKNEST_KEYSTORE_*` не заданы. Для публикации нужна собственная подпись (см. [RELEASE.md](RELEASE.md)).
 
