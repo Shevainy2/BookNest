@@ -107,6 +107,7 @@ class LibraryRepository @Inject constructor(
     }
 
     suspend fun getBook(id: String): BookEntity? = bookDao.getById(id)
+    suspend fun latestReadingProgress(bookId: String): ReadingProgressEntity? = progressDao.latestForBook(bookId)
     suspend fun getChapters(bookId: String): List<ChapterEntity> = chapterDao.getChapters(bookId)
     suspend fun findDuplicate(hash: String): BookEntity? = bookDao.findByHash(hash)
     suspend fun getAllBooks(): List<BookEntity> = bookDao.getAll()

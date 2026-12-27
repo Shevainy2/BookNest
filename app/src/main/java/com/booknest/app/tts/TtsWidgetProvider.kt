@@ -13,6 +13,7 @@ import android.widget.RemoteViews
 import com.booknest.app.MainActivity
 import com.booknest.app.R
 import com.booknest.app.data.local.BookEntity
+import com.booknest.app.data.local.ReadingProgressEntity
 import com.booknest.app.data.local.hasReadableFile
 import com.booknest.app.data.repository.LibraryRepository
 import dagger.hilt.EntryPoint
@@ -75,12 +76,20 @@ class TtsWidgetProvider : AppWidgetProvider() {
                 return
             }
             CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                val book = currentReadingBook(context)
+                val reading = currentReading(context)
                 if (gen != generation.get()) return@launch
-                val display = if (book != null) {
+                val display = if (reading != null) {
+                    val (book, progress) = reading
+                    val page = progress?.page?.takeIf { it > 0 }
+                    val total = progress?.totalPages?.takeIf { it > 0 }
+                    val subtitle = when {
+                        page != null && total != null -> context.getString(R.string.reader_page_of, page, total)
+                        page != null -> context.getString(R.string.tts_widget_page, page)
+                        else -> context.getString(R.string.tts_ready)
+                    }
                     WidgetDisplay(
                         bookId = book.id, title = book.title,
-                        subtitle = context.getString(R.string.tts_ready),
+                        subtitle = subtitle,
                         coverPath = book.coverPath, active = false, playing = false
                     )
                 } else {
@@ -92,17 +101,18 @@ class TtsWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private suspend fun currentReadingBook(context: Context): BookEntity? {
+        private suspend fun currentReading(context: Context): Pair<BookEntity, ReadingProgressEntity?>? {
             return runCatching {
                 val repository = EntryPointAccessors.fromApplication(
                     context.applicationContext, TtsWidgetEntryPoint::class.java
                 ).libraryRepository()
                 val books = repository.getAllBooks().filter { it.hasReadableFile() }
-                books.filter { it.status == com.booknest.app.domain.model.STATUS_READING && it.progress < 0.999f }
+                val book = books.filter { it.status == com.booknest.app.domain.model.STATUS_READING && it.progress < 0.999f }
                     .maxByOrNull { it.lastOpenedAt ?: it.addedAt }
                     ?: books.filter {
                         it.progress > 0f && it.status != com.booknest.app.domain.model.STATUS_FINISHED
                     }.maxByOrNull { it.lastOpenedAt ?: it.addedAt }
+                book?.let { it to repository.latestReadingProgress(it.id) }
             }.getOrNull()
         }
 

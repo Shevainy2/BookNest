@@ -680,4 +680,5 @@
     <string name="tts_widget_label" formatted="false">Озвучивание BookNest</string>
     <string name="tts_widget_description" formatted="false">Управление озвучиванием текущей книги</string>
     <string name="tts_widget_idle" formatted="false">Озвучивание не запущено</string>
+    <string name="tts_widget_page">Страница %1$d</string>
 </resources>
