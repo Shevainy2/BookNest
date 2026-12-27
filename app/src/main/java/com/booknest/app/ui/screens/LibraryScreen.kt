@@ -315,15 +315,7 @@ private fun LibraryTabContent(
             .filter { book ->
                 // Search should find a book even when it is hidden by the active status
                 // filter (e.g. an imported book whose status changed).
-                if (hasSearchQuery) true else
-                when (filter) {
-                    LibraryFilter.ALL -> true
-                    LibraryFilter.READING -> book.status == STATUS_READING
-                    LibraryFilter.UNSTARTED -> book.progress <= 0f && book.status != STATUS_FINISHED
-                    LibraryFilter.FINISHED -> book.status == STATUS_FINISHED
-                    LibraryFilter.FAVORITE -> book.favorite
-                    LibraryFilter.WANT -> book.status == STATUS_WANT
-                }
+                if (hasSearchQuery) true else libraryFilterMatches(book, filter)
             }
             .filter { book ->
                 val q = query.trim()
@@ -333,6 +325,9 @@ private fun LibraryTabContent(
             }
             .sortedWith(bookComparator(sort, locale))
             .toList()
+    }
+    val filterCounts = remember(books) {
+        LibraryFilter.entries.associateWith { entry -> books.count { libraryFilterMatches(it, entry) } }
     }
     val continueBook = remember(books) {
         books.filter { it.hasReadableFile() && it.status == STATUS_READING && it.progress < 0.999f }.maxByOrNull { it.lastOpenedAt ?: it.addedAt }
@@ -367,7 +362,10 @@ private fun LibraryTabContent(
             item(key = "filters") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(LibraryFilter.entries) { item ->
-                        PillTag(text = filterLabel(item), selected = filter == item, onClick = { onFilter(item) })
+                        PillTag(
+                            text = "${filterLabel(item)} · ${filterCounts[item] ?: 0}",
+                            selected = filter == item, onClick = { onFilter(item) }
+                        )
                     }
                 }
             }
@@ -489,6 +487,15 @@ private fun bookComparator(sort: LibrarySort, locale: Locale): Comparator<BookEn
         LibrarySort.SERIES -> compareBy<BookEntity> { it.series ?: "\uFFFF" }.thenBy { it.seriesIndex ?: Float.MAX_VALUE }.thenBy(title)
         LibrarySort.RATING -> compareByDescending<BookEntity> { it.rating }.thenByDescending { it.progress }.thenBy(title)
     }
+}
+
+private fun libraryFilterMatches(book: BookEntity, filter: LibraryFilter): Boolean = when (filter) {
+    LibraryFilter.ALL -> true
+    LibraryFilter.READING -> book.status == STATUS_READING
+    LibraryFilter.UNSTARTED -> book.progress <= 0f && book.status != STATUS_FINISHED
+    LibraryFilter.FINISHED -> book.status == STATUS_FINISHED
+    LibraryFilter.FAVORITE -> book.favorite
+    LibraryFilter.WANT -> book.status == STATUS_WANT
 }
 
 @Composable
