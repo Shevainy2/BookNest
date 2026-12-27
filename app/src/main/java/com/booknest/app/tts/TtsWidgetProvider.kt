@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.view.View
@@ -36,7 +37,9 @@ interface TtsWidgetEntryPoint {
 
 private data class WidgetDisplay(
     val bookId: String?,
+    val header: String,
     val title: String,
+    val author: String,
     val subtitle: String,
     val coverPath: String?,
     val active: Boolean,
@@ -66,11 +69,12 @@ class TtsWidgetProvider : AppWidgetProvider() {
                 val subtitle = if (page != null && total != null && total > 0) {
                     context.getString(R.string.reader_page_of, page, total)
                 } else {
-                    state.author.ifBlank { context.getString(R.string.tts_title) }
+                    context.getString(R.string.tts_title)
                 }
                 apply(context, WidgetDisplay(
-                    bookId = state.bookId, title = state.bookTitle.ifBlank { context.getString(R.string.app_name) },
-                    subtitle = subtitle, coverPath = state.coverPath, active = true,
+                    bookId = state.bookId, header = context.getString(R.string.continue_reading_active),
+                    title = state.bookTitle.ifBlank { context.getString(R.string.app_name) },
+                    author = state.author, subtitle = subtitle, coverPath = state.coverPath, active = true,
                     playing = state.isPlaying || state.isPreparing
                 ))
                 return
@@ -88,12 +92,16 @@ class TtsWidgetProvider : AppWidgetProvider() {
                         else -> context.getString(R.string.tts_ready)
                     }
                     WidgetDisplay(
-                        bookId = book.id, title = book.title,
+                        bookId = book.id, header = context.getString(R.string.continue_reading),
+                        title = book.title, author = book.author,
                         subtitle = subtitle,
                         coverPath = book.coverPath, active = false, playing = false
                     )
                 } else {
-                    WidgetDisplay(null, context.getString(R.string.app_name), context.getString(R.string.tts_widget_idle), null, false, false)
+                    WidgetDisplay(
+                        null, context.getString(R.string.app_name), context.getString(R.string.tts_widget_idle),
+                        "", "", null, false, false
+                    )
                 }
                 withContext(Dispatchers.Main) {
                     if (gen == generation.get()) apply(context, display)
@@ -121,19 +129,57 @@ class TtsWidgetProvider : AppWidgetProvider() {
             val ids = manager.getAppWidgetIds(ComponentName(context, TtsWidgetProvider::class.java))
             if (ids.isEmpty()) return
             val views = RemoteViews(context.packageName, R.layout.widget_tts)
+            val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+            val controlTint = if (dark) 0xFFFFF4E4.toInt() else 0xFF62524C.toInt()
+            views.setInt(
+                R.id.widget_root, "setBackgroundResource",
+                if (dark) R.drawable.widget_tts_background else R.drawable.widget_tts_background_light
+            )
+            views.setInt(
+                R.id.widget_play, "setBackgroundResource",
+                if (dark) R.drawable.widget_play_button_bg else R.drawable.widget_play_button_bg_light
+            )
+            views.setInt(
+                R.id.widget_prev, "setBackgroundResource",
+                if (dark) R.drawable.widget_button_bg else R.drawable.widget_button_bg_light
+            )
+            views.setInt(
+                R.id.widget_next, "setBackgroundResource",
+                if (dark) R.drawable.widget_button_bg else R.drawable.widget_button_bg_light
+            )
+            views.setInt(
+                R.id.widget_stop, "setBackgroundResource",
+                if (dark) R.drawable.widget_stop_button_bg else R.drawable.widget_stop_button_bg_light
+            )
+            views.setInt(R.id.widget_prev, "setColorFilter", controlTint)
+            views.setInt(R.id.widget_next, "setColorFilter", controlTint)
+            views.setInt(R.id.widget_stop, "setColorFilter", controlTint)
+            views.setInt(R.id.widget_play, "setColorFilter", 0xFFFFFFFF.toInt())
+            val titleColor = if (dark) 0xFFFFF1E0.toInt() else 0xFF2C2224.toInt()
+            val secondaryColor = if (dark) 0xFFE1D0EA.toInt() else 0xFF62524C.toInt()
+            val subtitleColor = if (dark) 0xFFC6A9D4.toInt() else 0xFF62524C.toInt()
+            views.setTextColor(R.id.widget_header, titleColor)
+            views.setTextColor(R.id.widget_title, titleColor)
+            views.setTextColor(R.id.widget_author, secondaryColor)
+            views.setTextColor(R.id.widget_subtitle, subtitleColor)
+            views.setTextViewText(R.id.widget_header, display.header)
             views.setTextViewText(R.id.widget_title, display.title)
+            views.setTextViewText(R.id.widget_author, display.author)
             views.setTextViewText(R.id.widget_subtitle, display.subtitle)
+            views.setContentDescription(
+                R.id.widget_play,
+                context.getString(if (display.active && display.playing) R.string.tts_pause else R.string.tts_resume)
+            )
             val cover = loadCover(display.coverPath)
             if (cover != null) views.setImageViewBitmap(R.id.widget_cover, cover)
             else views.setImageViewResource(R.id.widget_cover, R.drawable.ic_stat_book)
 
             if (display.bookId == null) {
                 views.setViewVisibility(R.id.widget_controls, View.GONE)
-                views.setViewVisibility(R.id.widget_idle, View.VISIBLE)
                 views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, null))
             } else {
                 views.setViewVisibility(R.id.widget_controls, View.VISIBLE)
-                views.setViewVisibility(R.id.widget_idle, View.GONE)
                 views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, display.bookId))
                 if (display.active) {
                     views.setViewVisibility(R.id.widget_prev, View.VISIBLE)

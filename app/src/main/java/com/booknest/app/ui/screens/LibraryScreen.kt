@@ -4,6 +4,12 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,6 +81,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -463,6 +477,20 @@ private fun ContinueReadingCard(book: BookEntity, onContinue: () -> Unit, onOpen
     val context = LocalContext.current
     val tts by TtsController.state.collectAsStateWithLifecycle()
     val ttsActive = tts.bookId == book.id && (tts.isPlaying || tts.isPreparing || tts.isPaused)
+    val ttsRunning = tts.bookId == book.id && (tts.isPlaying || tts.isPreparing)
+    val borderTransition = rememberInfiniteTransition(label = "tts_card_border")
+    val borderAngle by borderTransition.animateFloat(
+        initialValue = 0f, targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
+        label = "tts_card_border_angle"
+    )
+    val borderColors = listOf(
+        MaterialTheme.colorScheme.primary,
+        MaterialTheme.colorScheme.tertiary,
+        MaterialTheme.colorScheme.secondary,
+        MaterialTheme.colorScheme.primary
+    )
+    Box(Modifier.fillMaxWidth().then(if (ttsRunning) Modifier.ttsAnimatedBorder(borderAngle, borderColors) else Modifier)) {
     NestCard(modifier = Modifier.fillMaxWidth(), onClick = { if (ttsActive) onOpenTts() else onContinue() }) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -562,6 +590,35 @@ private fun ContinueReadingCard(book: BookEntity, onContinue: () -> Unit, onOpen
             }
         }
     }
+    }
+}
+
+/** Sweeping gradient strip around the Continue card while narration is actually running. */
+private fun Modifier.ttsAnimatedBorder(angle: Float, colors: List<Color>): Modifier = drawWithContent {
+    drawContent()
+    val glow = 8.dp.toPx()
+    val stroke = 3.dp.toPx()
+    val inset = glow / 2f
+    val center = Offset(size.width / 2f, size.height / 2f)
+    val corner = CornerRadius(24.dp.toPx())
+    val shader = android.graphics.SweepGradient(
+        center.x, center.y, colors.map { it.toArgb() }.toIntArray(), null
+    ).apply {
+        setLocalMatrix(android.graphics.Matrix().apply { setRotate(angle, center.x, center.y) })
+    }
+    val brush = object : ShaderBrush() {
+        override fun createShader(size: Size): Shader = shader
+    }
+    drawRoundRect(
+        brush = brush, topLeft = Offset(inset, inset),
+        size = Size(size.width - glow, size.height - glow), cornerRadius = corner,
+        style = Stroke(width = glow), alpha = 0.18f
+    )
+    drawRoundRect(
+        brush = brush, topLeft = Offset(inset, inset),
+        size = Size(size.width - glow, size.height - glow), cornerRadius = corner,
+        style = Stroke(width = stroke)
+    )
 }
 
 private fun bookComparator(sort: LibrarySort, locale: Locale): Comparator<BookEntity> {
