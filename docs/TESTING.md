@@ -11,7 +11,7 @@ cd E:\DEVELOP\BookNest
 .\gradlew.bat :formats:test :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --console=plain
 ```
 
-Результат для 1.4.9: **BUILD SUCCESSFUL** (110 actionable tasks; `assembleRelease` прошёл `lintVitalRelease`, debug/release подписаны одним debug-ключом). GitHub Actions workflow `Release APK` для тегов `v1.3.0` … `v1.4.9` завершился успешно, релизы опубликованы.
+Результат для 1.5.0: **BUILD SUCCESSFUL** (110 actionable tasks; `assembleRelease` прошёл `lintVitalRelease`, debug/release подписаны одним debug-ключом). GitHub Actions workflow `Release APK` для тегов `v1.3.0` … `v1.5.0` завершился успешно, релизы опубликованы.
 
 ### `:formats:test` — 48 тестов, 0 ошибок, 0 пропусков
 
@@ -33,7 +33,7 @@ cd E:\DEVELOP\BookNest
 
 ## 2. Ручная проверка на эмуляторе
 
-APK версии 1.4.9 установлен командой `adb install -r artifacts\BookNest-1.4.9-debug.apk`; запуск — через launcher. Ниже перечислены реально выполненные сценарии.
+APK версии 1.5.0 установлен командой `adb install -r artifacts\BookNest-1.5.0-debug.apk`; запуск — через launcher. Ниже перечислены реально выполненные сценарии.
 
 | Сценарий | Результат | Наблюдения |
 |---|---|---|
@@ -323,6 +323,15 @@ APK версии 1.4.9 установлен командой `adb install -r art
 - 1.4.8: в `widget_tts.xml` размер обложки увеличен 46×58 dp → **74×104 dp**, `tts_widget_info.xml`: `minHeight 110 → 180 dp`, `targetCellHeight 2 → 3`; остальные элементы не менялись. Сборка и тесты успешны; на реальном рабочем столе увеличенный виджет не проверялся (перетаскивание виджета через adb ранее не удалось).
 - 1.4.9: `LibraryRepository.latestReadingProgress(bookId)` → `ReadingProgressDao.latestForBook`; `TtsWidgetProvider.currentReading` возвращает книгу + последнюю запись прогресса. Без активного TTS subtitle: «Страница X из Y» (если `totalPages > 0`) или «Страница X»; при активном TTS уже использовались `readerPage`/`readerPageTotal` из `TtsUiState` (fallback — автор). Добавлена строка `tts_widget_page`. Сборка/тесты успешны; визуально на рабочем столе не проверялось по той же причине.
 
+### 2.36. Проверка 1.5.0 (виджет-карточка 4×3 и анимированная рамка)
+
+- `widget_tts.xml` пересобран по образцу карточки «Читаем...»: заголовок `widget_header` сверху, обложка 64×86 dp слева, название/автор/страница справа, ряд кнопок Prev/Play/Next и Stop. `widget_play` имеет размер 46 dp; формат остаётся 4×3 (`minHeight 180 dp`, `targetCellHeight 3`). Строка с обложкой получила `layout_weight=1` и центрирование по вертикали: заголовок закреплён сверху, управление — снизу, свободная высота распределяется без обрезки кнопок. Удалены неподдерживаемые RemoteViews классы (только `LinearLayout`/`RelativeLayout`/`TextView`/`ImageView`/`ImageButton`).
+- Оформление виджета синхронизировано с темой приложения: добавлены светлые drawable-фоны и цветные фильтры для иконок; `TtsWidgetProvider.apply` выбирает светлую или тёмную палитру по `Configuration.UI_MODE_NIGHT_MASK`, задаёт цвета текста и обновляет `contentDescription` кнопки Play/Pause.
+- На эмуляторе API 30 виджет **фактически размещён на рабочем столе**: для освобождения места удалён Google-виджет, затем BookNest перетащен из списка виджетов (`adb shell input draganddrop`). Инфляция прошла без ошибок (`AppWidgetHostView`/`RemoteViews`/`InflateException` в logcat отсутствуют). На скриншоте светлой темы видны заголовок, обложка, название, автор, страница и полностью видимая круглая кнопка Play без обрезки сверху и снизу. Заголовок в простое — «Продолжить чтение», страница — «Страница 19».
+- Нажатие Play на размещённом виджете открыло `MainActivity` с экраном озвучивания и запустило TTS с сохранённой позиции; после возврата на рабочий стол карточка показывает «Читаем...», автора, subtitle и четыре кнопки, а кнопка Play/Pause отображается как «Пауза» (проверены и иконка, и accessibility-подпись). В тёмной теме (`cmd uimode night yes`) виджет использует тёмную фиолетовую палитру, иконки остаются контрастными.
+- Анимация в приложении проверена на карточке «Читаем...» во время воспроизведения: сняты два кадра с интервалом ~0,9 с — градиентная полоса смещается по контуру карточки. Первоначальный вариант вращал прямоугольную рамку целиком и выходил за пределы карточки; исправлено вращением только локальной матрицы `SweepGradient`, геометрия рамки остаётся на границе карточки. Анимация включается при `isPlaying || isPreparing` и не рисуется при паузе/остановке.
+- Автотесты: 48 + 25 = 73, все проходят; локальная и CI-сборки 1.5.0 успешны, GitHub Release v1.5.0 опубликован.
+
 ## 3. Найденные при проверке и исправленные дефекты
 
 1. **JVM-API, отсутствующие на Android:** `InputStream.readNBytes` и StAX `XMLInputFactory` в `:formats` проходили JVM-тесты, но падали на API 30. Заменены на совместимое чтение и SAX-парсер; после этого импорт FB2 на эмуляторе прошёл.
@@ -349,8 +358,8 @@ APK версии 1.4.9 установлен командой `adb install -r art
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `BookNest-1.4.9-debug.apk` (GitHub Release v1.4.9) | 21 885 887 байт | `6fe1470dd465b18c3451cfa9c0299115e1918fe7f15047c22414ab18484e58c4` |
-| `BookNest-1.4.9-release-debug-signed.apk` (GitHub Release v1.4.9) | 14 751 242 байта | `3564504052fe8ab956ab7683d01ef88a0732f6ffe6763c380c6ea5b00cbec63d` |
+| `BookNest-1.5.0-debug.apk` (GitHub Release v1.5.0) | 21 888 730 байт | `12417fd414c146b9bbcd7ecad68a1400804f9eb6e5bdd10693bc768675b45ed6` |
+| `BookNest-1.5.0-release-debug-signed.apk` (GitHub Release v1.5.0) | 14 769 978 байт | `2c326693909bb41dcb8256fc0a80234d3003d82615add33d8c64ac50cf940696` |
 
 Release-файл — **не** production-подпись: он собран для проверки release-ветки и подписан debug-ключом, так как `BOOKNEST_KEYSTORE_*` не заданы. Для публикации нужна собственная подпись (см. [RELEASE.md](RELEASE.md)).
 
