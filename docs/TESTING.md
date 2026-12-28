@@ -11,7 +11,7 @@ cd E:\DEVELOP\BookNest
 .\gradlew.bat :formats:test :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --console=plain
 ```
 
-Результат для 1.5.2: **BUILD SUCCESSFUL** (110 actionable tasks; `assembleRelease` прошёл `lintVitalRelease`, debug/release подписаны одним debug-ключом). GitHub Actions workflow `Release APK` для тегов `v1.3.0` … `v1.5.2` завершился успешно, релизы опубликованы.
+Результат для 1.5.3: **BUILD SUCCESSFUL** (110 actionable tasks; `assembleRelease` прошёл `lintVitalRelease`, debug/release подписаны одним debug-ключом). GitHub Actions workflow `Release APK` для тегов `v1.3.0` … `v1.5.3` завершился успешно, релизы опубликованы.
 
 ### `:formats:test` — 48 тестов, 0 ошибок, 0 пропусков
 
@@ -33,7 +33,7 @@ cd E:\DEVELOP\BookNest
 
 ## 2. Ручная проверка на эмуляторе
 
-APK версии 1.5.2 установлен командой `adb install -r artifacts\BookNest-1.5.2-debug.apk`; запуск — через launcher. Ниже перечислены реально выполненные сценарии.
+APK версии 1.5.3 установлен командой `adb install -r artifacts\BookNest-1.5.3-debug.apk`; запуск — через launcher. Ниже перечислены реально выполненные сценарии.
 
 | Сценарий | Результат | Наблюдения |
 |---|---|---|
@@ -349,6 +349,16 @@ APK версии 1.5.2 установлен командой `adb install -r art
 - После установки на планшете лаунчер может сохранять ранее развёрнутые RemoteViews; для проверки обновление виджета выполнялось через `TtsService.ACTION_REFRESH`/перезапуск лаунчера. Если на устройстве виджет не обновился визуально, его нужно пересоздать.
 - Автотесты: 48 + 25 = 73, все проходят; локальная и CI-сборки 1.5.2 успешны, GitHub Release v1.5.2 опубликован.
 
+### 2.39. Проверка 1.5.3 (сохранение каждого абзаца и потоковые копии)
+
+- TTS: `onDone` теперь перед запуском следующего абзаца синхронно вызывает `persistProgressNow(currentIndex)`; `speakCurrent(persistPosition = false)` не дублирует запись. Проверка на эмуляторе API 30: после чтения нескольких абзацев `currentBlock=189`; принудительное `am force-stop com.booknest.app.debug` и повторный запуск не откатили позицию — она осталась 189.
+- Остановка: в `TtsScreen` добавлен одноразовый на время экрана `autoStartHandled` (`rememberSaveable`), поэтому `LaunchedEffect` с прежним `startAnchor` больше не перезапускает озвучивание после «Остановить»/перекомпоновки. На эмуляторе после нажатия «Остановить» сервис TTS отсутствует, новых записей `speak` после остановки нет. В читалке нижняя `ReaderProgressEdge` скрыта до готовности пейджера (`readerPositionReady`), поэтому на время пагинации больше не показывается ложное «Страница 1 · 0%».
+- Причина краша бэкапа: при библиотеке 28 книг (180 глав, `blocksJson` суммарно 20 858 043 символа, файл БД ~33 МБ) `createInternalBackup` падал с `OutOfMemoryError: Failed to allocate a 75497480 byte allocation` в `Gson.toJson` внутри `BackupManager.envelope`. Теперь payload и конверт пишутся потоково через `OutputStreamWriter` (`Gson.toJson(payload, Appendable)`), SHA-256 считается потоково, а чтение идёт через `Reader` без создания строки всего файла. Старые резервные копии (формат/версия 1) совместимы.
+- После исправления внутренняя копия `auto_20261228_215949.json` создана (33 513 КБ), приложение не упало; диалог восстановления показывает «Книг: 28, сессий чтения: 28, без файлов книг». Внешняя копия через системный file picker сохранена в `BookNestSync/booknest-backup-2026-12-28_22-14.json` (33 МБ). 
+- Дополнительно найден ANR: проверка внутренней копии вызывала `validateFile` синхронно в composable-обработчике и парсила 33 МБ в главном потоке. Теперь `BackupManager.validateFile` и `BackupViewModel.validateFile` — suspend с `withContext(Dispatchers.IO)`, а экран запускает проверку в `scope.launch`; диалог восстановления открывается без ANR.
+- Синхронизация: папка `BookNestSync` выбрана через `OpenDocumentTree`; экспорт записал `booknest-sync.json` (34,32 МБ по данным DocumentsUI), «Проверить» показало «в библиотеке: 28 · в папке: 28 · новых: 0», расхождений нет; «Применить» завершилось без краша/ANR. Все обращения к файлу синхронизации переведены на потоковые `exportEnvelopeToStream`/`validateUri`/`parseEnvelope(Reader)`.
+- Автотесты: 48 + 25 = 73, все проходят; локальная и CI-сборки 1.5.3 успешны, GitHub Release v1.5.3 опубликован.
+
 ## 3. Найденные при проверке и исправленные дефекты
 
 1. **JVM-API, отсутствующие на Android:** `InputStream.readNBytes` и StAX `XMLInputFactory` в `:formats` проходили JVM-тесты, но падали на API 30. Заменены на совместимое чтение и SAX-парсер; после этого импорт FB2 на эмуляторе прошёл.
@@ -375,8 +385,8 @@ APK версии 1.5.2 установлен командой `adb install -r art
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `BookNest-1.5.2-debug.apk` (GitHub Release v1.5.2) | 21 911 162 байта | `60e3954e4fb60dd16b7f4c8aafa29e1ac583499de1f81c90ae8508a77af82a8b` |
-| `BookNest-1.5.2-release-debug-signed.apk` (GitHub Release v1.5.2) | 14 775 202 байта | `ac37183c59a0bbdb88d793cbbe6d83fe41865db5dbd44bb3c7479f5d5a541ab8` |
+| `BookNest-1.5.3-debug.apk` (GitHub Release v1.5.3) | 21 912 078 байт | `0fc0c055a525fb8e9079e8bd89a59cbfd745dd10cf3cc68e3180d2b9eb2ba7bf` |
+| `BookNest-1.5.3-release-debug-signed.apk` (GitHub Release v1.5.3) | 14 775 890 байт | `97998d8965c4d3207840f27a24bc1f7d477f8c9521ff13b62bfa7da194560f20` |
 
 Release-файл — **не** production-подпись: он собран для проверки release-ветки и подписан debug-ключом, так как `BOOKNEST_KEYSTORE_*` не заданы. Для публикации нужна собственная подпись (см. [RELEASE.md](RELEASE.md)).
 
