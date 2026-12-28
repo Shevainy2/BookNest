@@ -5,6 +5,7 @@ import android.net.Uri
 import android.util.Base64
 import com.booknest.app.BuildConfig
 import com.booknest.app.data.JsonCodec
+import com.booknest.app.data.local.BookEntity
 import com.booknest.app.data.local.BookNestDatabase
 import com.booknest.app.data.prefs.SettingsRepository
 import com.booknest.app.data.repository.LibraryRepository
@@ -15,6 +16,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.io.OutputStreamWriter
@@ -24,6 +27,11 @@ import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -36,14 +44,22 @@ class BackupManager @Inject constructor(
 ) {
     private val gson = GsonBuilder().serializeNulls().create()
 
-    private suspend fun snapshot(includeFiles: Boolean, createdAt: Long = System.currentTimeMillis()): BackupPayload {
+    private suspend fun snapshot(
+        includeFiles: Boolean,
+        createdAt: Long = System.currentTimeMillis(),
+        onProgress: (BackupProgress) -> Unit = {}
+    ): BackupPayload {
+        onProgress(BackupProgress("Чтение библиотеки", 0.03f))
         val settings = settingsRepository.current()
         val books = database.bookDao().getAll()
+        onProgress(BackupProgress("Чтение библиотеки", 0.08f))
+        val chapters = database.chapterDao().getAll()
+        onProgress(BackupProgress("Чтение глав", 0.14f))
         val base = BackupPayload(
             createdAt = createdAt,
             appVersion = BuildConfig.VERSION_NAME,
             books = books,
-            chapters = database.chapterDao().getAll(),
+            chapters = chapters,
             shelves = database.shelfDao().getShelves(),
             shelfBooks = database.shelfDao().getShelfBooks(),
             collections = database.collectionDao().getCollections(),
@@ -57,20 +73,50 @@ class BackupManager @Inject constructor(
             readingGoals = database.readingGoalDao().getAll(),
             settings = settings
         )
-        return if (includeFiles) base.copy(files = collectFiles(books, settings)) else base
+        onProgress(BackupProgress("Чтение библиотеки", 0.20f))
+        return if (includeFiles) base.copy(files = collectFiles(books, settings, onProgress)) else base
     }
 
-    private fun collectFiles(books: List<com.booknest.app.data.local.BookEntity>, settings: AppSettings): Map<String, String> {
+    private fun collectFiles(
+        books: List<com.booknest.app.data.local.BookEntity>,
+        settings: AppSettings,
+        onProgress: (BackupProgress) -> Unit
+    ): Map<String, String> {
+        val candidates = fileCandidates(books, settings)
+        val total = candidates.sumOf { it.file.length() }
         val result = LinkedHashMap<String, String>()
+        var done = 0L
+        onProgress(BackupProgress("Подготовка файлов", 0.20f))
+        for (candidate in candidates) {
+            val encoded = encodeEmbeddedFile(candidate.file) ?: continue
+            result[candidate.key] = encoded
+            done += candidate.file.length()
+            onProgress(
+                BackupProgress(
+                    "Подготовка файлов",
+                    0.20f + 0.25f * (done.toFloat() / total.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
+                )
+            )
+        }
+        onProgress(BackupProgress("Подготовка файлов", 0.45f))
+        return result
+    }
+
+    private data class EmbeddedFile(val key: String, val file: File)
+
+    private fun fileCandidates(
+        books: List<com.booknest.app.data.local.BookEntity>,
+        settings: AppSettings,
+        maxBytes: Long = MAX_EMBEDDED_BYTES
+    ): List<EmbeddedFile> {
+        val candidates = LinkedHashMap<String, File>()
         var total = 0L
         fun add(key: String, file: File?) {
             if (file == null || !file.isFile) return
-            if (file.length() <= 0 || total + file.length() > MAX_EMBEDDED_BYTES) return
+            if (file.length() <= 0 || total + file.length() > maxBytes) return
             val safeKey = key.replace('\\', '/')
             if (!safeKey.startsWith("files/") || ".." in safeKey.split('/')) return
-            val bytes = runCatching { file.readBytes() }.getOrNull() ?: return
-            val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
-            result[safeKey] = encoded
+            candidates[safeKey] = file
             total += file.length()
         }
         for (book in books) {
@@ -83,11 +129,35 @@ class BackupManager @Inject constructor(
             add("files/fonts/${File(font.path).name}", File(font.path))
         }
         settings.libraryHeroImage?.let { add("files/hero/${File(it).name}", File(it)) }
-        return result
+        return candidates.map { (key, file) -> EmbeddedFile(key, file) }
     }
 
-    private fun summaryOf(payload: BackupPayload): BackupSummary {
+    /**
+     * Compresses each embedded file before Base64 encoding. A 23 MB FB2 expanded to a 30.7 MB
+     * Base64 String and crashed the process; gzip shrinks it to ~6 MB and the streamed
+     * compression never holds the whole raw file in memory. Old uncompressed files stay readable.
+     */
+    private fun encodeEmbeddedFile(file: File): String? = runCatching {
+        val compressed = ByteArrayOutputStream()
+        GZIPOutputStream(compressed).use { gzip ->
+            file.inputStream().buffered().use { input -> input.copyTo(gzip, 64 * 1024) }
+        }
+        val base64 = Base64.encodeToString(compressed.toByteArray(), Base64.NO_WRAP)
+        "$COMPRESSED_FILE_PREFIX${file.length()}:$base64"
+    }.getOrNull()
+
+    private fun embeddedFileSize(encoded: String): Long {
+        if (encoded.startsWith(COMPRESSED_FILE_PREFIX)) {
+            val declared = encoded.removePrefix(COMPRESSED_FILE_PREFIX).substringBefore(':').toLongOrNull()
+            if (declared != null && declared >= 0L) return declared
+        }
+        return encoded.length * 3L / 4L
+    }
+
+    private fun summaryOf(payload: BackupPayload, embeddedFiles: List<BackupFileInfo>? = null): BackupSummary {
         val files = payload.files.orEmpty()
+        val fileCount = embeddedFiles?.size ?: files.size
+        val includedBytes = embeddedFiles?.sumOf { it.size } ?: files.values.sumOf(::embeddedFileSize)
         return BackupSummary(
             valid = true, createdAt = payload.createdAt, appVersion = payload.appVersion,
             bookCount = payload.books.size,
@@ -95,8 +165,8 @@ class BackupManager @Inject constructor(
             annotationCount = payload.annotations.size,
             collectionCount = payload.collections.size,
             sessionCount = payload.sessions.size,
-            hasFiles = files.isNotEmpty(), includedFileCount = files.size,
-            includedBytes = files.values.sumOf { (it.length * 3L / 4L) }
+            hasFiles = fileCount > 0, includedFileCount = fileCount,
+            includedBytes = includedBytes
         )
     }
 
@@ -105,40 +175,140 @@ class BackupManager @Inject constructor(
      * streaming pass. Building the whole JSON as a String duplicated 20+ MB of chapter text
      * and file data and crashed large-library backups with OutOfMemoryError.
      */
-    private fun payloadDigest(payload: BackupPayload): String {
+    private data class PayloadDigest(val hash: String, val size: Long)
+
+    private fun payloadDigest(payload: BackupPayload): PayloadDigest {
         val digest = MessageDigest.getInstance("SHA-256")
+        var size = 0L
         val sink = object : OutputStream() {
             override fun write(b: Int) {
                 digest.update(b.toByte())
+                size += 1L
             }
 
             override fun write(b: ByteArray, off: Int, len: Int) {
                 digest.update(b, off, len)
+                size += len.toLong()
             }
         }
         OutputStreamWriter(sink, Charsets.UTF_8).use { writer ->
             gson.toJson(payload, writer)
             writer.flush()
         }
-        return hex(digest.digest())
+        return PayloadDigest(hex(digest.digest()), size)
     }
 
-    private fun writeEnvelope(out: OutputStream, payload: BackupPayload, hash: String) {
-        out.write("{\"format\":\"booknest-backup\",\"version\":1,\"sha256\":\"$hash\",\"payload\":".toByteArray(Charsets.UTF_8))
-        val writer = OutputStreamWriter(out, Charsets.UTF_8)
+    private fun writeEnvelope(
+        out: OutputStream,
+        payload: BackupPayload,
+        digest: PayloadDigest,
+        onProgress: (BackupProgress) -> Unit
+    ) {
+        out.write("{\"format\":\"booknest-backup\",\"version\":2,\"sha256\":\"${digest.hash}\",\"payload\":".toByteArray(Charsets.UTF_8))
+        val totalBytes = digest.size + 1L
+        var written = 0L
+        var lastPercent = -1
+        fun reportProgress() {
+            val percent = ((written * 100L) / totalBytes.coerceAtLeast(1L)).toInt()
+            if (percent != lastPercent) {
+                lastPercent = percent
+                onProgress(
+                    BackupProgress(
+                        "Запись копии",
+                        (0.55f + 0.44f * written.toFloat() / totalBytes.toFloat()).coerceIn(0.55f, 0.99f)
+                    )
+                )
+            }
+        }
+        val counting = object : OutputStream() {
+            override fun write(b: Int) {
+                out.write(b)
+                written += 1L
+                reportProgress()
+            }
+
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                out.write(b, off, len)
+                written += len.toLong()
+                reportProgress()
+            }
+        }
+        val writer = OutputStreamWriter(counting, Charsets.UTF_8)
         gson.toJson(payload, writer)
         writer.flush()
         out.write("}".toByteArray(Charsets.UTF_8))
+        written += 1L
+        reportProgress()
+        onProgress(BackupProgress("Запись копии", 1f))
     }
 
     /**
      * Streams a complete backup envelope to [out]. The snapshot stays in memory, but the
      * serialized JSON is never materialized as a single String.
      */
-    suspend fun exportEnvelopeToStream(includeFiles: Boolean, out: OutputStream): BackupSummary = withContext(Dispatchers.IO) {
-        val payload = snapshot(includeFiles)
-        writeEnvelope(out, payload, payloadDigest(payload))
+    suspend fun exportEnvelopeToStream(
+        includeFiles: Boolean,
+        out: OutputStream,
+        onProgress: (BackupProgress) -> Unit = {}
+    ): BackupSummary = withContext(Dispatchers.IO) {
+        val payload = snapshot(includeFiles, onProgress = onProgress)
+        onProgress(BackupProgress("Подготовка данных", null))
+        val digest = payloadDigest(payload)
+        writeEnvelope(out, payload, digest, onProgress)
         summaryOf(payload)
+    }
+
+    /**
+     * Backup files are stored as binary entries of a ZIP archive next to the JSON metadata.
+     * This avoids Base64 inflation and keeps memory flat even for large books and covers.
+     */
+    private suspend fun writeZipBackup(out: OutputStream, onProgress: (BackupProgress) -> Unit): BackupSummary {
+        val payload = snapshot(includeFiles = false, onProgress = onProgress)
+        val candidates = fileCandidates(payload.books, payload.settings ?: AppSettings(), maxBytes = Long.MAX_VALUE)
+        val manifest = candidates.map { BackupFileInfo(it.key, it.file.length()) }
+        onProgress(BackupProgress("Подготовка данных", null))
+        val digest = payloadDigest(payload)
+        onProgress(BackupProgress("Запись архива", null))
+        ZipOutputStream(out.buffered()).use { zip ->
+            zip.putNextEntry(ZipEntry(BACKUP_METADATA_ENTRY))
+            writeZipMetadata(zip, payload, digest, manifest)
+            zip.closeEntry()
+            val total = candidates.sumOf { it.file.length() }.coerceAtLeast(1L)
+            var done = 0L
+            onProgress(BackupProgress("Запись архива", 0.40f))
+            for (candidate in candidates) {
+                zip.putNextEntry(ZipEntry(candidate.key))
+                candidate.file.inputStream().buffered().use { input -> input.copyTo(zip, 64 * 1024) }
+                zip.closeEntry()
+                done += candidate.file.length()
+                onProgress(
+                    BackupProgress(
+                        "Запись архива",
+                        0.40f + 0.58f * (done.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                    )
+                )
+            }
+            zip.finish()
+        }
+        onProgress(BackupProgress("Запись архива", 1f))
+        return summaryOf(payload, manifest)
+    }
+
+    private fun writeZipMetadata(
+        out: OutputStream,
+        payload: BackupPayload,
+        digest: PayloadDigest,
+        files: List<BackupFileInfo>
+    ) {
+        out.write("{\"format\":\"booknest-backup\",\"version\":2,\"sha256\":\"${digest.hash}\",\"payload\":".toByteArray(Charsets.UTF_8))
+        val writer = OutputStreamWriter(out, Charsets.UTF_8)
+        gson.toJson(payload, writer)
+        writer.flush()
+        out.write(",\"embeddedFiles\":".toByteArray(Charsets.UTF_8))
+        val listWriter = OutputStreamWriter(out, Charsets.UTF_8)
+        gson.toJson(files, listWriter)
+        listWriter.flush()
+        out.write("}".toByteArray(Charsets.UTF_8))
     }
 
     fun parseEnvelope(json: String): BackupValidation {
@@ -148,20 +318,22 @@ class BackupManager @Inject constructor(
         return parseEnvelope(StringReader(json))
     }
 
-    fun parseEnvelope(input: Reader): BackupValidation {
+    fun parseEnvelope(input: Reader, onProgress: (BackupProgress) -> Unit = {}): BackupValidation {
         return try {
+            onProgress(BackupProgress("Чтение резервной копии", null))
             val env = gson.fromJson(input, BackupEnvelope::class.java)
                 ?: return BackupValidation(BackupSummary(false, error = "Пустой файл"), null)
             if (env.format != "booknest-backup") {
                 return BackupValidation(BackupSummary(false, error = "Неизвестный формат файла"), null)
             }
-            if (env.version != 1 || env.payload.schemaVersion != 1) {
+            if (env.version !in 1..2 || env.payload.schemaVersion != 1) {
                 return BackupValidation(BackupSummary(false, error = "Неподдерживаемая версия резервной копии"), null)
             }
-            if (payloadDigest(env.payload) != env.sha256) {
+            onProgress(BackupProgress("Проверка целостности", null))
+            if (payloadDigest(env.payload).hash != env.sha256) {
                 return BackupValidation(BackupSummary(false, error = "Проверка целостности не пройдена"), null)
             }
-            BackupValidation(summaryOf(env.payload), env)
+            BackupValidation(summaryOf(env.payload, env.embeddedFiles), env)
         } catch (e: OutOfMemoryError) {
             BackupValidation(BackupSummary(false, error = "Недостаточно памяти для чтения резервной копии"), null)
         } catch (e: Exception) {
@@ -169,13 +341,51 @@ class BackupManager @Inject constructor(
         }
     }
 
-    private fun parseEnvelope(input: InputStream): BackupValidation =
-        input.bufferedReader(Charsets.UTF_8).use { parseEnvelope(it) }
+    private fun parseEnvelope(input: InputStream, onProgress: (BackupProgress) -> Unit = {}): BackupValidation =
+        input.bufferedReader(Charsets.UTF_8).use { parseEnvelope(it, onProgress) }
 
-    suspend fun createBackup(uri: Uri, includeFiles: Boolean): BackupResult = withContext(Dispatchers.IO) {
+    private fun parseSource(input: InputStream, onProgress: (BackupProgress) -> Unit): BackupValidation {
+        val buffered = input.buffered()
+        buffered.mark(4)
+        val magic = ByteArray(4)
+        val read = buffered.read(magic)
+        buffered.reset()
+        val zip = read == 4 && magic[0] == 'P'.code.toByte() && magic[1] == 'K'.code.toByte() &&
+            magic[2] == 3.toByte() && magic[3] == 4.toByte()
+        return if (zip) parseZipEnvelope(buffered, onProgress) else parseEnvelope(buffered, onProgress)
+    }
+
+    private fun parseZipEnvelope(input: InputStream, onProgress: (BackupProgress) -> Unit): BackupValidation {
+        return try {
+            ZipInputStream(input).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory && entry.name == BACKUP_METADATA_ENTRY) {
+                        return parseEnvelope(zip, onProgress)
+                    }
+                    entry = zip.nextEntry
+                }
+            }
+            BackupValidation(BackupSummary(false, error = "В архиве нет файла метаданных резервной копии"), null)
+        } catch (e: OutOfMemoryError) {
+            BackupValidation(BackupSummary(false, error = "Недостаточно памяти для чтения резервной копии"), null)
+        } catch (e: Exception) {
+            BackupValidation(BackupSummary(false, error = e.message ?: "Повреждённый архив"), null)
+        }
+    }
+
+    suspend fun createBackup(
+        uri: Uri,
+        includeFiles: Boolean,
+        onProgress: (BackupProgress) -> Unit = {}
+    ): BackupResult = withContext(Dispatchers.IO) {
         try {
             context.contentResolver.openOutputStream(uri, "wt")?.buffered()?.use { out ->
-                val summary = exportEnvelopeToStream(includeFiles, out)
+                val summary = if (includeFiles) {
+                    writeZipBackup(out, onProgress)
+                } else {
+                    exportEnvelopeToStream(false, out, onProgress)
+                }
                 settingsRepository.update { it.copy(lastBackupAt = System.currentTimeMillis()) }
                 BackupResult.Success(summary)
             }
@@ -187,18 +397,33 @@ class BackupManager @Inject constructor(
         }
     }
 
-    suspend fun createInternalBackup(includeFiles: Boolean = false, prefix: String = "auto"): File? = withContext(Dispatchers.IO) {
+    suspend fun createInternalBackup(
+        includeFiles: Boolean = false,
+        prefix: String = "auto",
+        onProgress: (BackupProgress) -> Unit = {}
+    ): File? = withContext(Dispatchers.IO) {
+        var temp: File? = null
         try {
             val dir = File(context.filesDir, "auto_backups").apply { mkdirs() }
             val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-            val file = File(dir, "${prefix}_${stamp}.json")
-            val temp = File(dir, "${file.name}.tmp")
-            val payload = snapshot(includeFiles)
-            temp.outputStream().buffered().use { out -> writeEnvelope(out, payload, payloadDigest(payload)) }
+            val extension = if (includeFiles) "zip" else "json"
+            val file = File(dir, "${prefix}_${stamp}.$extension")
+            temp = File(dir, "${file.name}.tmp")
+            temp.outputStream().buffered().use { out ->
+                if (includeFiles) {
+                    writeZipBackup(out, onProgress)
+                } else {
+                    val payload = snapshot(includeFiles = false, onProgress = onProgress)
+                    onProgress(BackupProgress("Подготовка данных", null))
+                    val digest = payloadDigest(payload)
+                    writeEnvelope(out, payload, digest, onProgress)
+                }
+            }
             if (!temp.renameTo(file)) {
                 temp.copyTo(file, overwrite = true)
                 temp.delete()
             }
+            temp = null
             if (prefix == "auto") {
                 dir.listFiles()?.filter { it.name.startsWith("auto_") }?.sortedByDescending { it.lastModified() }
                     ?.drop(KEEP_AUTO_BACKUPS)?.forEach { it.delete() }
@@ -206,15 +431,17 @@ class BackupManager @Inject constructor(
             }
             file
         } catch (_: OutOfMemoryError) {
+            temp?.delete()
             null
         } catch (_: Exception) {
+            temp?.delete()
             null
         }
     }
 
-    suspend fun validateUri(uri: Uri): BackupValidation = withContext(Dispatchers.IO) {
+    suspend fun validateUri(uri: Uri, onProgress: (BackupProgress) -> Unit = {}): BackupValidation = withContext(Dispatchers.IO) {
         try {
-            context.contentResolver.openInputStream(uri)?.use { input -> parseEnvelope(input) }
+            context.contentResolver.openInputStream(uri)?.use { input -> parseSource(input, onProgress) }
                 ?: return@withContext BackupValidation(BackupSummary(false, error = "Не удалось открыть файл"), null)
         } catch (e: OutOfMemoryError) {
             BackupValidation(BackupSummary(false, error = "Недостаточно памяти для чтения резервной копии"), null)
@@ -223,9 +450,9 @@ class BackupManager @Inject constructor(
         }
     }
 
-    suspend fun validateFile(file: File): BackupValidation = withContext(Dispatchers.IO) {
+    suspend fun validateFile(file: File, onProgress: (BackupProgress) -> Unit = {}): BackupValidation = withContext(Dispatchers.IO) {
         try {
-            file.inputStream().use { parseEnvelope(it) }
+            file.inputStream().use { parseSource(it, onProgress) }
         } catch (e: OutOfMemoryError) {
             BackupValidation(BackupSummary(false, error = "Недостаточно памяти для чтения резервной копии"), null)
         } catch (e: Exception) {
@@ -233,16 +460,26 @@ class BackupManager @Inject constructor(
         }
     }
 
-    suspend fun restoreUri(uri: Uri, confirmed: Boolean = false): BackupResult = withContext(Dispatchers.IO) {
+    suspend fun restoreUri(
+        uri: Uri,
+        confirmed: Boolean = false,
+        onProgress: (BackupProgress) -> Unit = {}
+    ): BackupResult = withContext(Dispatchers.IO) {
         if (!confirmed) return@withContext BackupResult.Error("Требуется подтверждение восстановления")
-        val validation = validateUri(uri)
+        val validation = validateUri(uri, onProgress)
         val env = validation.envelope
         if (!validation.summary.valid || env == null) {
             return@withContext BackupResult.Error(validation.summary.error ?: "Некорректная резервная копия")
         }
         try {
+            onProgress(BackupProgress("Страховочная копия", null))
             createInternalBackup(includeFiles = false, prefix = "pre_restore")
-            applyEnvelope(env, validation.summary)
+            if (env.embeddedFiles != null) {
+                val input = context.contentResolver.openInputStream(uri)
+                    ?: return@withContext BackupResult.Error("Не удалось открыть архив резервной копии")
+                input.use { return@withContext restoreArchive(it, env, validation.summary, onProgress) }
+            }
+            applyEnvelope(env, validation.summary, onProgress)
         } catch (e: OutOfMemoryError) {
             BackupResult.Error("Недостаточно памяти для восстановления")
         } catch (e: Exception) {
@@ -250,16 +487,24 @@ class BackupManager @Inject constructor(
         }
     }
 
-    suspend fun restoreFile(file: File, confirmed: Boolean = true): BackupResult = withContext(Dispatchers.IO) {
+    suspend fun restoreFile(
+        file: File,
+        confirmed: Boolean = true,
+        onProgress: (BackupProgress) -> Unit = {}
+    ): BackupResult = withContext(Dispatchers.IO) {
         if (!confirmed) return@withContext BackupResult.Error("Требуется подтверждение восстановления")
-        val validation = validateFile(file)
+        val validation = validateFile(file, onProgress)
         val env = validation.envelope
         if (!validation.summary.valid || env == null) return@withContext BackupResult.Error(validation.summary.error ?: "Некорректная копия")
         try {
             if (file.name.startsWith("auto_")) {
+                onProgress(BackupProgress("Страховочная копия", null))
                 runCatching { createInternalBackup(false, "pre_restore") }
             }
-            applyEnvelope(env, validation.summary)
+            if (env.embeddedFiles != null) {
+                return@withContext file.inputStream().use { restoreArchive(it, env, validation.summary, onProgress) }
+            }
+            applyEnvelope(env, validation.summary, onProgress)
         } catch (e: OutOfMemoryError) {
             BackupResult.Error("Недостаточно памяти для восстановления")
         } catch (e: Exception) {
@@ -267,31 +512,59 @@ class BackupManager @Inject constructor(
         }
     }
 
-    private suspend fun applyEnvelope(env: BackupEnvelope, summary: BackupSummary): BackupResult {
-        return applyPayload(env.payload, summary, restoreSettings = true)
+    private suspend fun applyEnvelope(
+        env: BackupEnvelope,
+        summary: BackupSummary,
+        onProgress: (BackupProgress) -> Unit
+    ): BackupResult {
+        return applyPayload(env.payload, summary, restoreSettings = true, onProgress = onProgress)
+    }
+
+    private suspend fun restoreArchive(
+        input: InputStream,
+        env: BackupEnvelope,
+        summary: BackupSummary,
+        onProgress: (BackupProgress) -> Unit
+    ): BackupResult {
+        val imported = extractZipFiles(input, env.embeddedFiles.orEmpty(), onProgress)
+        val remapped = remapPayloadFiles(env.payload, imported, env.payload.settings)
+        return applyPayload(
+            env.payload.copy(books = remapped.books, files = null, settings = remapped.settings),
+            summary, restoreSettings = true, onProgress = onProgress
+        )
     }
 
     /**
      * Applies a verified payload. Sync uses this entry point with a merged payload and local settings preserved.
      */
-    suspend fun applyPayload(payload: BackupPayload, summary: BackupSummary, restoreSettings: Boolean = true): BackupResult {
+    suspend fun applyPayload(
+        payload: BackupPayload,
+        summary: BackupSummary,
+        restoreSettings: Boolean = true,
+        onProgress: (BackupProgress) -> Unit = {}
+    ): BackupResult {
         var restoredSettings = if (restoreSettings) payload.settings?.copy(onboardingDone = true) else null
+        var booksToRestore = payload.books
         if (!payload.files.isNullOrEmpty()) {
-            restoredSettings = restoreEmbeddedFiles(payload, restoredSettings)
+            val imported = restoreEmbeddedFiles(payload, onProgress)
+            val remapped = remapPayloadFiles(payload, imported, restoredSettings)
+            booksToRestore = remapped.books
+            restoredSettings = remapped.settings
         }
+        onProgress(BackupProgress("Применение данных", null))
         repository.replaceAll(
-            books = payload.books, chapters = payload.chapters, shelves = payload.shelves,
+            books = booksToRestore, chapters = payload.chapters, shelves = payload.shelves,
             shelfBooks = payload.shelfBooks, collections = payload.collections,
             collectionBooks = payload.collectionBooks, bookmarks = payload.bookmarks,
             annotations = payload.annotations, sessions = payload.sessions,
             diaryNotes = payload.diaryNotes, diaryQuotes = payload.diaryQuotes,
             progressHistory = payload.progressHistory, readingGoals = payload.readingGoals
         )
-        applyPendingPathRemaps()
         if (restoredSettings != null) {
             settingsRepository.update { restoredSettings }
             settingsRepository.setLanguage(restoredSettings.language)
         }
+        onProgress(BackupProgress("Готово", 1f))
         return BackupResult.Success(summary)
     }
 
@@ -299,63 +572,158 @@ class BackupManager @Inject constructor(
      * Writes files from the verified backup to sandboxed app paths and rewrites file references.
      * Paths are checked against traversal; only the four expected top-level folders are accepted.
      */
-    private fun restoreEmbeddedFiles(payload: BackupPayload, incomingSettings: AppSettings?): AppSettings? {
-        for ((key, encoded) in payload.files.orEmpty()) {
-            val parts = key.replace('\\', '/').split('/').filter { it.isNotEmpty() }
-            if (parts.size < 3 || parts[0] != "files" || parts.any { it == ".." || it == "." }) continue
-            val bytes = runCatching { Base64.decode(encoded, Base64.DEFAULT) }.getOrNull() ?: continue
-            val folder = parts[1]
-            val target = when (folder) {
-                "books" -> File(repository.booksDir(), parts.last())
-                "covers" -> File(repository.coversDir(), parts.last())
-                "fonts" -> File(File(context.filesDir, "fonts").apply { mkdirs() }, parts.last())
-                "hero" -> File(File(context.filesDir, "hero").apply { mkdirs() }, parts.last())
-                "media" -> if (parts.size >= 4) File(File(context.filesDir, "media/${parts[2]}").apply { mkdirs() }, parts.last()) else continue
-                else -> continue
-            }
-            runCatching { target.writeBytes(bytes) }
-        }
-        val booksDir = repository.booksDir()
-        val coversDir = repository.coversDir()
-        val bookNames = payload.files.orEmpty().keys.filter { it.startsWith("files/books/") }.map { it.substringAfterLast('/') }.toSet()
-        val coverNames = payload.files.orEmpty().keys.filter { it.startsWith("files/covers/") }.map { it.substringAfterLast('/') }.toSet()
-        // Remapping is applied in memory to Room books through a second pass after restore is committed.
-        pendingPathRemaps = payload.books.associate { it.id to Pair(
-            if (File(it.filePath).name in bookNames) File(booksDir, File(it.filePath).name).absolutePath else it.filePath,
-            it.coverPath?.let { c -> if (File(c).name in coverNames) File(coversDir, File(c).name).absolutePath else c }
-        ) }
-        val fontsDir = File(context.filesDir, "fonts")
-        return incomingSettings?.let { s ->
-            s.copy(
-                customFonts = s.customFonts.map { font ->
-                    val name = File(font.path).name
-                    if (payload.files.orEmpty().keys.any { it == "files/fonts/$name" }) font.copy(path = File(fontsDir, name).absolutePath) else font
-                },
-                libraryHeroImage = s.libraryHeroImage?.let { hero ->
-                    val name = File(hero).name
-                    if (payload.files.orEmpty().containsKey("files/hero/$name")) File(File(context.filesDir, "hero"), name).absolutePath else hero
-                }
+    private fun restoreEmbeddedFiles(
+        payload: BackupPayload,
+        onProgress: (BackupProgress) -> Unit
+    ): Set<String> {
+        val files = payload.files.orEmpty()
+        val totalSize = files.values.sumOf { it.length.toLong() }.coerceAtLeast(1L)
+        var done = 0L
+        val imported = mutableSetOf<String>()
+        onProgress(BackupProgress("Восстановление файлов", 0f))
+        for ((key, encoded) in files) {
+            val target = embeddedTarget(key) ?: continue
+            if (writeEmbeddedFile(target, encoded)) imported += key
+            done += encoded.length
+            onProgress(
+                BackupProgress(
+                    "Восстановление файлов",
+                    (0.15f + 0.55f * done.toFloat() / totalSize.toFloat()).coerceIn(0f, 0.70f)
+                )
             )
+        }
+        onProgress(BackupProgress("Восстановление файлов", 0.70f))
+        return imported
+    }
+
+    private fun embeddedTarget(key: String): File? {
+        val parts = key.replace('\\', '/').split('/').filter { it.isNotEmpty() }
+        if (parts.size < 3 || parts[0] != "files" || parts.any { it == ".." || it == "." }) return null
+        return when (parts[1]) {
+            "books" -> File(repository.booksDir(), parts.last())
+            "covers" -> File(repository.coversDir(), parts.last())
+            "fonts" -> File(File(context.filesDir, "fonts").apply { mkdirs() }, parts.last())
+            "hero" -> File(File(context.filesDir, "hero").apply { mkdirs() }, parts.last())
+            "media" -> if (parts.size >= 4) File(File(context.filesDir, "media/${parts[2]}").apply { mkdirs() }, parts.last()) else null
+            else -> null
         }
     }
 
-    private var pendingPathRemaps: Map<String, Pair<String, String?>> = emptyMap()
+    private data class RemappedPayload(
+        val books: List<BookEntity>,
+        val settings: AppSettings?
+    )
 
     /**
-     * Called after repository.replaceAll() to remap files restored from another device.
+     * Rewrites sandbox paths from the source device before any row reaches Room. Doing this
+     * before replaceAll (rather than as a second pass) leaves no window where observers can
+     * see stale paths from another package's data directory.
      */
-    suspend fun applyPendingPathRemaps() {
-        val remaps = pendingPathRemaps
-        pendingPathRemaps = emptyMap()
-        for ((id, paths) in remaps) {
-            val book = database.bookDao().getById(id) ?: continue
-            database.bookDao().upsert(book.copy(filePath = paths.first, coverPath = paths.second ?: book.coverPath))
+    private fun remapPayloadFiles(
+        payload: BackupPayload,
+        importedKeys: Set<String>,
+        incomingSettings: AppSettings?
+    ): RemappedPayload {
+        val booksDir = repository.booksDir()
+        val coversDir = repository.coversDir()
+        val bookNames = importedKeys.filter { it.startsWith("files/books/") }.map { it.substringAfterLast('/') }.toSet()
+        val coverNames = importedKeys.filter { it.startsWith("files/covers/") }.map { it.substringAfterLast('/') }.toSet()
+        val books = payload.books.map { book ->
+            val fileName = File(book.filePath).name
+            val cover = book.coverPath
+            book.copy(
+                filePath = if (fileName in bookNames) File(booksDir, fileName).absolutePath else book.filePath,
+                coverPath = cover?.let { c ->
+                    val name = File(c).name
+                    if (name in coverNames) File(coversDir, name).absolutePath else c
+                }
+            )
         }
+        val fontsDir = File(context.filesDir, "fonts")
+        val settings = incomingSettings?.let { s ->
+            s.copy(
+                customFonts = s.customFonts.map { font ->
+                    val name = File(font.path).name
+                    if (importedKeys.any { it == "files/fonts/$name" }) font.copy(path = File(fontsDir, name).absolutePath) else font
+                },
+                libraryHeroImage = s.libraryHeroImage?.let { hero ->
+                    val name = File(hero).name
+                    if ("files/hero/$name" in importedKeys) File(File(context.filesDir, "hero"), name).absolutePath else hero
+                }
+            )
+        }
+        return RemappedPayload(books, settings)
+    }
+
+    private fun extractZipFiles(
+        input: InputStream,
+        files: List<BackupFileInfo>,
+        onProgress: (BackupProgress) -> Unit
+    ): Set<String> {
+        val expected = files.associateBy { it.path }
+        val total = files.sumOf { it.size }.coerceAtLeast(1L)
+        val imported = mutableSetOf<String>()
+        var done = 0L
+        onProgress(BackupProgress("Восстановление файлов", 0f))
+        ZipInputStream(input.buffered()).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                if (!entry.isDirectory) {
+                    val key = entry.name.replace('\\', '/')
+                    val info = expected[key]
+                    val target = if (info != null) embeddedTarget(key) else null
+                    if (target != null && info != null) {
+                        target.outputStream().buffered().use { out -> zip.copyTo(out, 64 * 1024) }
+                        if (target.length() != info.size) {
+                            throw IllegalStateException("Размер восстановленного файла не совпадает: ${target.name}")
+                        }
+                        imported += key
+                        done += info.size
+                        onProgress(
+                            BackupProgress(
+                                "Восстановление файлов",
+                                (0.70f * done.toFloat() / total.toFloat()).coerceIn(0f, 0.70f)
+                            )
+                        )
+                    }
+                }
+                entry = zip.nextEntry
+            }
+        }
+        val missing = expected.keys - imported
+        if (missing.isNotEmpty()) {
+            throw IllegalStateException("В архиве отсутствуют файлы: ${missing.size}")
+        }
+        onProgress(BackupProgress("Восстановление файлов", 0.70f))
+        return imported
+    }
+
+    private fun writeEmbeddedFile(target: File, encoded: String): Boolean {
+        val ok = runCatching {
+            if (encoded.startsWith(COMPRESSED_FILE_PREFIX)) {
+                val rest = encoded.removePrefix(COMPRESSED_FILE_PREFIX)
+                val separator = rest.indexOf(':')
+                val base64 = if (separator >= 0) rest.substring(separator + 1) else rest
+                val expectedSize = if (separator >= 0) rest.substring(0, separator).toLongOrNull() else null
+                val compressed = Base64.decode(base64, Base64.DEFAULT)
+                GZIPInputStream(ByteArrayInputStream(compressed)).use { input ->
+                    target.outputStream().buffered().use { output -> input.copyTo(output, 64 * 1024) }
+                }
+                if (expectedSize != null && target.length() != expectedSize) {
+                    throw IllegalStateException("Размер восстановленного файла не совпадает")
+                }
+            } else {
+                target.writeBytes(Base64.decode(encoded, Base64.DEFAULT))
+            }
+        }.isSuccess
+        if (!ok) runCatching { target.delete() }
+        return ok
     }
 
     fun listInternalBackups(): List<File> {
         val dir = File(context.filesDir, "auto_backups")
-        return dir.listFiles()?.filter { it.name.endsWith(".json") }?.sortedByDescending { it.lastModified() }.orEmpty()
+        return dir.listFiles()?.filter { it.name.endsWith(".json") || it.name.endsWith(".zip") }
+            ?.sortedByDescending { it.lastModified() }.orEmpty()
     }
 
     fun formatDate(timestamp: Long, locale: Locale): String =
@@ -365,6 +733,8 @@ class BackupManager @Inject constructor(
         bytes.joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 
     companion object {
+        private const val BACKUP_METADATA_ENTRY = "booknest-backup.json"
+        private const val COMPRESSED_FILE_PREFIX = "gz1:"
         private const val MAX_EMBEDDED_BYTES = 48L * 1024 * 1024
         private const val MAX_JSON_CHARS = 80 * 1024 * 1024
         private const val KEEP_AUTO_BACKUPS = 10

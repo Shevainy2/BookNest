@@ -40,8 +40,11 @@ data class BackupEnvelope(
     val format: String = "booknest-backup",
     val version: Int = 1,
     val sha256: String = "",
-    val payload: BackupPayload = BackupPayload()
+    val payload: BackupPayload = BackupPayload(),
+    val embeddedFiles: List<BackupFileInfo>? = null
 )
+
+data class BackupFileInfo(val path: String, val size: Long)
 
 data class BackupSummary(
     val valid: Boolean,
@@ -64,3 +67,6 @@ sealed interface BackupResult {
 }
 
 data class BackupValidation(val summary: BackupSummary, val envelope: BackupEnvelope?)
+
+/** Progress of a user-visible backup operation. A null fraction means indeterminate work. */
+data class BackupProgress(val message: String, val fraction: Float? = null)

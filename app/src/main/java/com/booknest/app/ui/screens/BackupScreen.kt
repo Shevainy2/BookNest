@@ -4,6 +4,8 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,10 +32,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -43,9 +47,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -55,6 +61,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.booknest.app.R
 import com.booknest.app.data.backup.BackupResult
+import com.booknest.app.data.backup.BackupProgress
 import com.booknest.app.data.backup.BackupSummary
 import com.booknest.app.data.backup.BackupValidation
 import com.booknest.app.ui.components.NestCard
@@ -66,6 +73,7 @@ import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,9 +84,10 @@ fun BackupScreen(
 ) {
     val settings by settingsVm.settings.collectAsStateWithLifecycle()
     val internalBackups by viewModel.backups.collectAsStateWithLifecycle()
+    val progress by viewModel.progress.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var includeFiles by remember { mutableStateOf(false) }
+    var includeFiles by rememberSaveable { mutableStateOf(false) }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
     var pendingFile by remember { mutableStateOf<File?>(null) }
     var pendingValidation by remember { mutableStateOf<BackupValidation?>(null) }
@@ -86,17 +95,25 @@ fun BackupScreen(
 
     fun toast(text: String) { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
 
-    val createLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) {
-            scope.launch {
-                busy = true
-                when (val result = viewModel.createBackup(uri, includeFiles)) {
+    fun startCreate(uri: Uri?, withFiles: Boolean) {
+        if (uri == null) return
+        scope.launch {
+            busy = true
+            try {
+                when (val result = viewModel.createBackup(uri, withFiles)) {
                     is BackupResult.Success -> toast(context.getString(R.string.backup_created))
                     is BackupResult.Error -> toast(result.message + if (result.detail.isNotBlank()) ": ${result.detail}" else "")
                 }
+            } finally {
                 busy = false
             }
         }
+    }
+    val createLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        startCreate(uri, withFiles = false)
+    }
+    val createZipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        startCreate(uri, withFiles = true)
     }
     val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -123,8 +140,9 @@ fun BackupScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -158,7 +176,11 @@ fun BackupScreen(
                         Button(
                             onClick = {
                                 val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.US).format(Date())
-                                createLauncher.launch("booknest-backup-$stamp.json")
+                                if (includeFiles) {
+                                    createZipLauncher.launch("booknest-backup-$stamp.zip")
+                                } else {
+                                    createLauncher.launch("booknest-backup-$stamp.json")
+                                }
                             },
                             enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp), shape = RoundedCornerShape(15.dp)
                         ) {
@@ -166,7 +188,14 @@ fun BackupScreen(
                             Text(stringResource(R.string.backup_create_action))
                         }
                         OutlinedButton(
-                            onClick = { openLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
+                            onClick = {
+                                openLauncher.launch(
+                                    arrayOf(
+                                        "application/json", "application/zip", "application/x-zip-compressed",
+                                        "application/octet-stream", "text/plain"
+                                    )
+                                )
+                            },
                             enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp), shape = RoundedCornerShape(15.dp)
                         ) {
                             Icon(Icons.Rounded.FileOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
@@ -189,7 +218,7 @@ fun BackupScreen(
                         OutlinedButton(
                             onClick = {
                                 scope.launch {
-                                    val file = viewModel.createInternalNow()
+                                    val file = viewModel.createInternalNow(includeFiles)
                                     toast(context.getString(if (file != null) R.string.backup_created else R.string.backup_failed))
                                 }
                             },
@@ -231,6 +260,14 @@ fun BackupScreen(
                     }
                 }
             }
+        }
+        val currentProgress = progress
+        AnimatedVisibility(
+            visible = currentProgress != null,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+        ) {
+            if (currentProgress != null) BackupProgressCard(currentProgress)
+        }
         }
     }
     val pendingSummary = pendingValidation?.summary
@@ -276,5 +313,47 @@ private fun BackupSummaryText(summary: BackupSummary, context: android.content.C
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(context.getString(R.string.backup_confirm_warning), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+private fun BackupProgressCard(progress: BackupProgress) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 3.dp,
+        shadowElevation = 6.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(progress.message, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                progress.fraction?.let { fraction ->
+                    Text(
+                        "${(fraction.coerceIn(0f, 1f) * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 12.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            val fraction = progress.fraction
+            val barModifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50))
+            if (fraction == null) {
+                LinearProgressIndicator(
+                    modifier = barModifier,
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            } else {
+                LinearProgressIndicator(
+                    progress = { fraction.coerceIn(0f, 1f) },
+                    modifier = barModifier,
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            }
+        }
     }
 }
