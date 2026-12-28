@@ -48,7 +48,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import kotlin.math.max
 import kotlin.math.sqrt
@@ -69,6 +73,9 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
     private var languageWarning: String? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val progressMutex = Mutex()
+    private val progressVersion = AtomicLong(0)
+    private val persistedProgressVersion = AtomicLong(0)
     private var audioFocusRequest: AudioFocusRequest? = null
     private var sleepRunnable: Runnable? = null
     private var sleepSensorManager: SensorManager? = null
@@ -201,7 +208,6 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
                             isPreparing = false, error = null
                         )
                     }
-                    persistProgress(currentIndex)
                     updateNotification()
                     scheduleStallWatchdog(utteranceId, currentIndex)
                 }
@@ -217,6 +223,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
                         currentIndex += 1
                         speakCurrent()
                     } else {
+                        persistProgressNow(currentIndex, progressOverride = 1f)
                         TtsController.set {
                             it.copy(
                                 isPlaying = false, isPaused = false, isPreparing = false, sleepAt = null,
@@ -237,6 +244,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
                 mainHandler.post {
                 if (utteranceId == currentUtterance) {
                     Log.d(TAG, "onError $utteranceId code=$errorCode")
+                    persistProgressNow(currentIndex)
                     TtsController.set { it.copy(isPlaying = false, isPaused = true, isPreparing = false, error = getString(R.string.tts_playback_error)) }
                     updateNotification()
                 }
@@ -439,6 +447,9 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
                 blockIndex = paragraph.blockIndex, isPreparing = true, error = languageWarning
             )
         }
+        // Persist as soon as an utterance is queued: some engines do not deliver onStart
+        // reliably, and the old code only saved from that callback.
+        persistProgress(currentIndex)
         // Route synthesis explicitly to the media stream at full volume. Without these
         // parameters some TTS engines/device builds use an accessibility route or a muted
         // legacy stream, advancing utterances with no audible speech.
@@ -532,6 +543,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
 
     private fun pauseInternal(bySystem: Boolean) {
         cancelStallWatchdog()
+        persistProgressNow(currentIndex)
         tts?.stop()
         currentUtterance = ""
         TtsController.set { it.copy(isPlaying = false, isPaused = true, isPreparing = false) }
@@ -563,19 +575,72 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         updateNotification()
     }
 
-    private fun persistProgress(index: Int) {
+    private fun progressForIndex(index: Int): Float {
+        val total = currentParagraphs.size
+        return if (total <= 0) 0f else index.coerceIn(0, total).toFloat() / total
+    }
+
+    private data class ProgressWrite(
+        val version: Long,
+        val bookId: String,
+        val anchor: ReaderAnchor,
+        val progress: Float,
+        val pageNumber: Int?,
+        val totalPages: Int?
+    )
+
+    private fun pendingProgress(index: Int, progressOverride: Float? = null): ProgressWrite? {
         val state = TtsController.state.value
-        val bookId = state.bookId ?: return
-        val paragraph = currentParagraphs.getOrNull(index) ?: return
-        val progress = if (currentParagraphs.isEmpty()) 0f else (index + 1).toFloat() / currentParagraphs.size
-        serviceScope.launch {
-            repository.saveProgress(
-                bookId,
-                ReaderAnchor(paragraph.chapterIndex, paragraph.blockIndex, 0),
-                progress,
-                pageNumber = state.readerPage,
-                totalPages = state.readerPageTotal
-            )
+        val bookId = state.bookId ?: return null
+        val paragraph = currentParagraphs.getOrNull(index) ?: return null
+        return ProgressWrite(
+            version = progressVersion.incrementAndGet(),
+            bookId = bookId,
+            anchor = ReaderAnchor(paragraph.chapterIndex, paragraph.blockIndex, 0),
+            progress = (progressOverride ?: progressForIndex(index)).coerceIn(0f, 1f),
+            pageNumber = state.readerPage,
+            totalPages = state.readerPageTotal
+        )
+    }
+
+    private suspend fun writeProgress(write: ProgressWrite) {
+        progressMutex.withLock {
+            // Paragraphs can start faster than Room writes. Never let an older write
+            // overwrite a newer position when coroutines finish out of order.
+            if (write.version <= persistedProgressVersion.get()) return
+            runCatching {
+                repository.saveProgress(
+                    write.bookId, write.anchor, write.progress,
+                    pageNumber = write.pageNumber, totalPages = write.totalPages
+                )
+            }.onFailure { Log.w(TAG, "persistProgress failed", it) }
+            persistedProgressVersion.set(write.version)
+        }
+    }
+
+    private fun persistProgress(index: Int) {
+        val write = pendingProgress(index) ?: return
+        serviceScope.launch { writeProgress(write) }
+    }
+
+    /**
+     * Blocking variant for pause/stop/sleep/destroy. The service may be torn down immediately
+     * afterwards, and cancelling serviceScope must not drop the final reading position.
+     */
+    private fun persistProgressNow(index: Int, progressOverride: Float? = null) {
+        val write = pendingProgress(index, progressOverride) ?: return
+        runCatching {
+            runBlocking(Dispatchers.IO) { writeProgress(write) }
+        }.onFailure { Log.w(TAG, "persistProgressNow failed", it) }
+    }
+
+    private fun persistBeforeLeaving() {
+        val state = TtsController.state.value
+        // A naturally completed book has isPlaying=false and isPaused=false. Its 100%
+        // progress was saved at the last onDone; don't replace it with the last paragraph's
+        // start position when the notification/service is closed afterwards.
+        if (state.bookId != null && (state.isPlaying || state.isPreparing || state.isPaused)) {
+            persistProgressNow(currentIndex)
         }
     }
 
@@ -684,6 +749,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
     /** Pauses at the current paragraph with a visible, actionable reason. Resume retries it. */
     private fun pauseWithError(message: String) {
         cancelStallWatchdog()
+        persistProgressNow(currentIndex)
         tts?.stop()
         currentUtterance = ""
         Log.d(TAG, "pauseWithError $message")
@@ -693,6 +759,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
 
     private fun stopPlayback() {
         cancelStallWatchdog()
+        persistBeforeLeaving()
         tts?.stop()
         currentUtterance = ""
         cancelSleepTimer()
@@ -879,7 +946,13 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        persistBeforeLeaving()
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
+        persistBeforeLeaving()
         cancelSleepTimer()
         cancelStallWatchdog()
         abandonFocus()

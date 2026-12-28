@@ -65,6 +65,18 @@
                 android:maxLines="1"
                 android:textColor="#FFC6A9D4"
                 android:textSize="11sp" />
+            <ProgressBar
+                android:id="@+id/widget_reading_progress"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="5dp"
+                android:layout_marginTop="6dp"
+                android:indeterminate="false"
+                android:max="1000"
+                android:maxHeight="5dp"
+                android:minHeight="5dp"
+                android:progress="0"
+                android:progressDrawable="@drawable/widget_reading_progress" />
         </LinearLayout>
     </LinearLayout>
     <RelativeLayout

@@ -253,14 +253,20 @@ fun TtsScreen(
             pitch = tts.pitch
         }
     }
-    val sleepNow by produceState(initialValue = System.currentTimeMillis(), tts.sleepAt) {
-        if (tts.sleepAt == null) {
+    val sleepAt = tts.sleepAt
+    val sleepNow by produceState(initialValue = System.currentTimeMillis(), sleepAt) {
+        // Keep the target in a local value. `tts` is a delegated State and becomes null as
+        // soon as the timer fires, while this coroutine may still be between delay() ticks.
+        // Reading tts.sleepAt directly in the loop caused a NullPointerException and killed
+        // the process (and the foreground TTS service) exactly when the sleep timer expired.
+        val deadline = sleepAt
+        if (deadline == null) {
             value = System.currentTimeMillis()
             return@produceState
         }
         while (true) {
             value = System.currentTimeMillis()
-            if (value >= tts.sleepAt!!) break
+            if (value >= deadline) break
             delay(500)
         }
     }

@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.roundToInt
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -43,7 +44,8 @@ private data class WidgetDisplay(
     val subtitle: String,
     val coverPath: String?,
     val active: Boolean,
-    val playing: Boolean
+    val playing: Boolean,
+    val progress: Float
 )
 
 /** Home-screen widget: cover of the current book + controls / quick TTS start. */
@@ -71,11 +73,17 @@ class TtsWidgetProvider : AppWidgetProvider() {
                 } else {
                     context.getString(R.string.tts_title)
                 }
+                val finished = !state.isPlaying && !state.isPreparing && !state.isPaused
+                val progress = when {
+                    state.paragraphCount > 0 && finished -> 1f
+                    state.paragraphCount > 0 -> state.paragraphIndex.toFloat() / state.paragraphCount
+                    else -> 0f
+                }.coerceIn(0f, 1f)
                 apply(context, WidgetDisplay(
                     bookId = state.bookId, header = context.getString(R.string.continue_reading_active),
                     title = state.bookTitle.ifBlank { context.getString(R.string.app_name) },
                     author = state.author, subtitle = subtitle, coverPath = state.coverPath, active = true,
-                    playing = state.isPlaying || state.isPreparing
+                    playing = state.isPlaying || state.isPreparing, progress = progress
                 ))
                 return
             }
@@ -83,9 +91,9 @@ class TtsWidgetProvider : AppWidgetProvider() {
                 val reading = currentReading(context)
                 if (gen != generation.get()) return@launch
                 val display = if (reading != null) {
-                    val (book, progress) = reading
-                    val page = progress?.page?.takeIf { it > 0 }
-                    val total = progress?.totalPages?.takeIf { it > 0 }
+                    val (book, history) = reading
+                    val page = history?.page?.takeIf { it > 0 }
+                    val total = history?.totalPages?.takeIf { it > 0 }
                     val subtitle = when {
                         page != null && total != null -> context.getString(R.string.reader_page_of, page, total)
                         page != null -> context.getString(R.string.tts_widget_page, page)
@@ -95,12 +103,13 @@ class TtsWidgetProvider : AppWidgetProvider() {
                         bookId = book.id, header = context.getString(R.string.continue_reading),
                         title = book.title, author = book.author,
                         subtitle = subtitle,
-                        coverPath = book.coverPath, active = false, playing = false
+                        coverPath = book.coverPath, active = false, playing = false,
+                        progress = book.progress.coerceIn(0f, 1f)
                     )
                 } else {
                     WidgetDisplay(
                         null, context.getString(R.string.app_name), context.getString(R.string.tts_widget_idle),
-                        "", "", null, false, false
+                        "", "", null, false, false, 0f
                     )
                 }
                 withContext(Dispatchers.Main) {
@@ -167,6 +176,12 @@ class TtsWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_title, display.title)
             views.setTextViewText(R.id.widget_author, display.author)
             views.setTextViewText(R.id.widget_subtitle, display.subtitle)
+            val percent = (display.progress.coerceIn(0f, 1f) * 100).roundToInt()
+            views.setProgressBar(R.id.widget_reading_progress, 1000, (percent * 10).coerceIn(0, 1000), false)
+            views.setContentDescription(
+                R.id.widget_reading_progress,
+                context.getString(R.string.tts_widget_progress, percent)
+            )
             views.setContentDescription(
                 R.id.widget_play,
                 context.getString(if (display.active && display.playing) R.string.tts_pause else R.string.tts_resume)
@@ -177,9 +192,11 @@ class TtsWidgetProvider : AppWidgetProvider() {
 
             if (display.bookId == null) {
                 views.setViewVisibility(R.id.widget_controls, View.GONE)
+                views.setViewVisibility(R.id.widget_reading_progress, View.GONE)
                 views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, null))
             } else {
                 views.setViewVisibility(R.id.widget_controls, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_reading_progress, View.VISIBLE)
                 views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, display.bookId))
                 if (display.active) {
                     views.setViewVisibility(R.id.widget_prev, View.VISIBLE)
