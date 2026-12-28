@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Sync
@@ -70,7 +71,6 @@ import com.booknest.app.data.sync.SyncInspection
 import com.booknest.app.domain.model.SyncConflict
 import com.booknest.app.domain.model.SyncResolution
 import com.booknest.app.ui.components.NestCard
-import com.booknest.app.ui.components.PillTag
 import com.booknest.app.ui.viewmodel.SettingsViewModel
 import com.booknest.app.ui.viewmodel.SyncViewModel
 import kotlinx.coroutines.launch
@@ -245,6 +245,14 @@ fun SyncScreen(
                         Text(stringResource(R.string.sync_no_conflicts), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
                     } else {
                         Text(stringResource(R.string.sync_conflicts_title, conflicts.size), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                        val chosenCount = conflicts.count { it.bookId in resolutions }
+                        Text(
+                            if (chosenCount == conflicts.size) stringResource(R.string.sync_conflicts_ready)
+                            else stringResource(R.string.sync_conflicts_hint, chosenCount, conflicts.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (chosenCount == conflicts.size) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
                         conflicts.forEach { conflict -> ConflictRow(conflict, resolutions[conflict.bookId]) { choice -> resolutions[conflict.bookId] = choice } }
                     }
                     Text(stringResource(R.string.sync_dialog_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
@@ -274,16 +282,45 @@ fun SyncScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConflictRow(conflict: SyncConflict, selected: SyncResolution?, onSelect: (SyncResolution) -> Unit) {
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Column(Modifier.padding(12.dp)) {
             Text(conflict.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(stringResource(R.string.sync_conflict_position), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
-            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillTag(stringResource(R.string.sync_keep_local, (conflict.localProgress * 100).roundToInt()), selected = selected == SyncResolution.KEEP_LOCAL, onClick = { onSelect(SyncResolution.KEEP_LOCAL) })
-                PillTag(stringResource(R.string.sync_take_remote, (conflict.remoteProgress * 100).roundToInt()), selected = selected == SyncResolution.TAKE_REMOTE, onClick = { onSelect(SyncResolution.TAKE_REMOTE) })
+            FlowRow(
+                Modifier.padding(top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ConflictChoice(
+                    text = stringResource(R.string.sync_keep_local, (conflict.localProgress * 100).roundToInt()),
+                    selected = selected == SyncResolution.KEEP_LOCAL,
+                    onClick = { onSelect(SyncResolution.KEEP_LOCAL) }
+                )
+                ConflictChoice(
+                    text = stringResource(R.string.sync_take_remote, (conflict.remoteProgress * 100).roundToInt()),
+                    selected = selected == SyncResolution.TAKE_REMOTE,
+                    onClick = { onSelect(SyncResolution.TAKE_REMOTE) }
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun ConflictChoice(text: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    if (selected) {
+        Button(onClick = onClick, shape = shape, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+            Icon(Icons.Rounded.Check, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(text)
+        }
+    } else {
+        OutlinedButton(onClick = onClick, shape = shape, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+            Text(text)
         }
     }
 }

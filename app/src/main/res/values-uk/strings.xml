@@ -480,6 +480,8 @@
     <string name="sync_cloud_title" formatted="false">Хмарні сервіси</string>
     <string name="sync_conflict_position" formatted="false">Позиція читання</string>
     <string name="sync_conflicts_title">Розбіжності в позиції читання: %1$d</string>
+    <string name="sync_conflicts_hint">Виберіть позицію для кожної книги: вибрано %1$d з %2$d. Без цього застосувати синхронізацію не можна.</string>
+    <string name="sync_conflicts_ready" formatted="false">Усі конфлікти вирішено — можна застосовувати.</string>
     <string name="sync_dialog_note" formatted="false">Нові книги з теки додадуться. Нотатки, закладки й сесії читання об’єднаються, налаштування не зміняться.</string>
     <string name="sync_dialog_summary">У бібліотеці: %1$d · у теці: %2$d · нових: %3$d</string>
     <string name="sync_dialog_title" formatted="false">Перевірка синхронізації</string>
@@ -495,11 +497,11 @@
     <string name="sync_intro_text" formatted="false">Виберіть теку, доступну на ваших пристроях. Збережіть у неї дані на одному пристрої, а на іншому перевірте зміни й застосуйте їх.</string>
     <string name="sync_intro_title" formatted="false">Синхронізація через теку</string>
     <string name="sync_invalid_file" formatted="false">Файл синхронізації пошкоджено або він не підтримується</string>
-    <string name="sync_keep_local">Тут: %1$d%%</string>
+    <string name="sync_keep_local">Залишити тут: %1$d%%</string>
     <string name="sync_no_conflicts" formatted="false">Розбіжностей у позиції читання немає.</string>
     <string name="sync_not_configured" formatted="false">Не налаштовано</string>
     <string name="sync_offline_note" formatted="false">Працює без інтернету та акаунта</string>
-    <string name="sync_take_remote">У теці: %1$d%%</string>
+    <string name="sync_take_remote">Взяти з теки: %1$d%%</string>
     <string name="sync_title" formatted="false">Синхронізація</string>
     <string name="tab_collections" formatted="false">Колекції</string>
     <string name="tab_library" formatted="false">Бібліотека</string>

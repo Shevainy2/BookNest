@@ -480,6 +480,8 @@
     <string name="sync_cloud_title" formatted="false">Cloud services</string>
     <string name="sync_conflict_position" formatted="false">Reading position</string>
     <string name="sync_conflicts_title">Reading position conflicts: %1$d</string>
+    <string name="sync_conflicts_hint">Choose a reading position for each book: %1$d of %2$d selected. Sync can’t be applied until every conflict is resolved.</string>
+    <string name="sync_conflicts_ready" formatted="false">All conflicts resolved — ready to apply.</string>
     <string name="sync_dialog_note" formatted="false">New books from the folder will be added. Notes, bookmarks and reading sessions are merged; settings stay unchanged.</string>
     <string name="sync_dialog_summary">In library: %1$d · in folder: %2$d · new: %3$d</string>
     <string name="sync_dialog_title" formatted="false">Sync check</string>
@@ -495,11 +497,11 @@
     <string name="sync_intro_text" formatted="false">Choose a folder shared across your devices. Save your data to it on one device, then inspect and apply the changes on another.</string>
     <string name="sync_intro_title" formatted="false">Folder sync</string>
     <string name="sync_invalid_file" formatted="false">The sync file is damaged or unsupported</string>
-    <string name="sync_keep_local">Here: %1$d%%</string>
+    <string name="sync_keep_local">Keep here: %1$d%%</string>
     <string name="sync_no_conflicts" formatted="false">No reading position conflicts.</string>
     <string name="sync_not_configured" formatted="false">Not configured</string>
     <string name="sync_offline_note" formatted="false">Works without internet or an account</string>
-    <string name="sync_take_remote">In folder: %1$d%%</string>
+    <string name="sync_take_remote">Take from folder: %1$d%%</string>
     <string name="sync_title" formatted="false">Sync</string>
     <string name="tab_collections" formatted="false">Collections</string>
     <string name="tab_library" formatted="false">Library</string>

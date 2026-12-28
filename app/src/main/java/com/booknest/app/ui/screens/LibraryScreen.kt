@@ -407,7 +407,7 @@ private fun LibraryTabContent(
             }
             item(key = "tools") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box {
+                    Box(Modifier.weight(1f)) {
                         TextButton(onClick = { sortExpanded = true }) {
                             Icon(Icons.Rounded.Sort, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -423,8 +423,8 @@ private fun LibraryTabContent(
                             }
                         }
                     }
-                    Spacer(Modifier.weight(1f))
                     if (books.isNotEmpty()) {
+                        Spacer(Modifier.width(8.dp))
                         Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)) {
                             Row(Modifier.padding(3.dp)) {
                                 IconButton(onClick = { onMode(LibraryMode.GRID) }, modifier = Modifier.size(38.dp)) {
