@@ -221,7 +221,11 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
                     Log.d(TAG, "onDone $utteranceId index=$currentIndex")
                     if (currentIndex + 1 < currentParagraphs.size) {
                         currentIndex += 1
-                        speakCurrent()
+                        // Commit the completed paragraph before the next one starts. This write
+                        // is synchronous so a crash right after a paragraph cannot roll the
+                        // reading position back to the paragraph's beginning.
+                        persistProgressNow(currentIndex)
+                        speakCurrent(persistPosition = false)
                     } else {
                         persistProgressNow(currentIndex, progressOverride = 1f)
                         TtsController.set {
@@ -419,7 +423,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         foregroundStarted = true
     }
 
-    private fun speakCurrent() {
+    private fun speakCurrent(persistPosition: Boolean = true) {
         val engine = tts ?: return
         cancelStallWatchdog()
         val paragraph = currentParagraphs.getOrNull(currentIndex)
@@ -449,7 +453,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         }
         // Persist as soon as an utterance is queued: some engines do not deliver onStart
         // reliably, and the old code only saved from that callback.
-        persistProgress(currentIndex)
+        if (persistPosition) persistProgress(currentIndex)
         // Route synthesis explicitly to the media stream at full volume. Without these
         // parameters some TTS engines/device builds use an accessibility route or a muted
         // legacy stream, advancing utterances with no audible speech.

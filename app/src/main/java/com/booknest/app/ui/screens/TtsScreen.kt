@@ -68,6 +68,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -192,6 +193,7 @@ fun TtsScreen(
     var speed by remember(bookId) { mutableStateOf(settings.ttsSpeed) }
     var pitch by remember(bookId) { mutableStateOf(settings.ttsPitch) }
     var notificationAsked by remember { mutableStateOf(false) }
+    var autoStartHandled by rememberSaveable(bookId) { mutableStateOf(false) }
     val initialCompletionToken = remember(bookId) { TtsController.state.value.completionToken }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -273,12 +275,19 @@ fun TtsScreen(
     val sleepRemaining = if (active) formatSleepRemaining(tts.sleepAt, sleepNow) else null
     val selectedSleepMinutes = if (active) tts.sleepTotalMinutes else 0
     LaunchedEffect(loaded, book?.id, startAnchor, paragraphsReady, paragraphs.size) {
+        // This screen must start narration only once. Without this guard, an explicit
+        // startAnchor could restart the book from the old page after "Остановить" or after
+        // a configuration change.
+        if (autoStartHandled) return@LaunchedEffect
         val current = book ?: return@LaunchedEffect
         if (!loaded || chapters.isEmpty() || !paragraphsReady || current.format == "PDF") return@LaunchedEffect
         // An explicit start anchor always wins: narration must begin from the page that was
         // open in the reader, not from the previously interrupted paragraph. Only screens
         // opened without an anchor (e.g. from the notification) keep the existing session.
-        if (startAnchor == null && TtsController.state.value.bookId == current.id) return@LaunchedEffect
+        if (startAnchor == null && TtsController.state.value.bookId == current.id) {
+            autoStartHandled = true
+            return@LaunchedEffect
+        }
         if (paragraphs.isEmpty()) {
             noText = true
             return@LaunchedEffect
@@ -299,6 +308,7 @@ fun TtsScreen(
             speed = settings.ttsSpeed, pitch = settings.ttsPitch,
             voice = settings.ttsVoice, languageTag = languageTag
         )
+        autoStartHandled = true
     }
     LaunchedEffect(tts.completionToken, tts.bookId) {
         if (tts.bookId == bookId && tts.completionToken > initialCompletionToken) {

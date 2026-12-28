@@ -173,6 +173,7 @@ fun ReaderScreen(
 
     var location by remember(bookId) { mutableStateOf(ReaderLocation()) }
     var locationInitialized by remember(bookId) { mutableStateOf(false) }
+    var readerPositionReady by remember(bookId) { mutableStateOf(false) }
     var pageCount by remember(bookId) { mutableIntStateOf(0) }
     var currentChapterIndex by remember(bookId) { mutableIntStateOf(-1) }
     var windowBaseChapterIndex by remember(bookId) { mutableIntStateOf(-1) }
@@ -676,6 +677,7 @@ fun ReaderScreen(
                 // correct page is selected and the reading progress is not overestimated.
                 val startsOnFirstPage = findExactPageForAnchor(pages, paginationStartAnchor) == 0
                 val canShowPager = pages.isNotEmpty() && (paginationDone || startsOnFirstPage)
+                SideEffect { readerPositionReady = canShowPager }
                 if (canShowPager) {
                     PagedReaderBody(
                         pages = pages, settings = settings, family = family, textColor = textColor, pageBackground = background,
@@ -828,7 +830,7 @@ fun ReaderScreen(
             }
         }
 
-        if (book != null && chaptersLoaded && locationInitialized) {
+        if (book != null && chaptersLoaded && locationInitialized && (isPdf || readerPositionReady)) {
             ReaderProgressEdge(
                 progress = location.progress, sliderValue = sliderValue,
                 pageNumber = pageNumberForDisplay, pageTotal = pageTotalForDisplay,

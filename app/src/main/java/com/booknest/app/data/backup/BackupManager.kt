@@ -15,6 +15,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.io.OutputStreamWriter
+import java.io.Reader
+import java.io.StringReader
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -81,19 +86,71 @@ class BackupManager @Inject constructor(
         return result
     }
 
-    private fun envelope(payload: BackupPayload): BackupEnvelope {
-        val hash = sha256(gson.toJson(payload))
-        return BackupEnvelope(sha256 = hash, payload = payload)
+    private fun summaryOf(payload: BackupPayload): BackupSummary {
+        val files = payload.files.orEmpty()
+        return BackupSummary(
+            valid = true, createdAt = payload.createdAt, appVersion = payload.appVersion,
+            bookCount = payload.books.size,
+            bookmarkCount = payload.bookmarks.size,
+            annotationCount = payload.annotations.size,
+            collectionCount = payload.collections.size,
+            sessionCount = payload.sessions.size,
+            hasFiles = files.isNotEmpty(), includedFileCount = files.size,
+            includedBytes = files.values.sumOf { (it.length * 3L / 4L) }
+        )
     }
 
-    suspend fun exportEnvelopeJson(includeFiles: Boolean): String = gson.toJson(envelope(snapshot(includeFiles)))
+    /**
+     * Writes the payload directly to the destination and computes its SHA-256 in a second
+     * streaming pass. Building the whole JSON as a String duplicated 20+ MB of chapter text
+     * and file data and crashed large-library backups with OutOfMemoryError.
+     */
+    private fun payloadDigest(payload: BackupPayload): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val sink = object : OutputStream() {
+            override fun write(b: Int) {
+                digest.update(b.toByte())
+            }
+
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                digest.update(b, off, len)
+            }
+        }
+        OutputStreamWriter(sink, Charsets.UTF_8).use { writer ->
+            gson.toJson(payload, writer)
+            writer.flush()
+        }
+        return hex(digest.digest())
+    }
+
+    private fun writeEnvelope(out: OutputStream, payload: BackupPayload, hash: String) {
+        out.write("{\"format\":\"booknest-backup\",\"version\":1,\"sha256\":\"$hash\",\"payload\":".toByteArray(Charsets.UTF_8))
+        val writer = OutputStreamWriter(out, Charsets.UTF_8)
+        gson.toJson(payload, writer)
+        writer.flush()
+        out.write("}".toByteArray(Charsets.UTF_8))
+    }
+
+    /**
+     * Streams a complete backup envelope to [out]. The snapshot stays in memory, but the
+     * serialized JSON is never materialized as a single String.
+     */
+    suspend fun exportEnvelopeToStream(includeFiles: Boolean, out: OutputStream): BackupSummary = withContext(Dispatchers.IO) {
+        val payload = snapshot(includeFiles)
+        writeEnvelope(out, payload, payloadDigest(payload))
+        summaryOf(payload)
+    }
 
     fun parseEnvelope(json: String): BackupValidation {
+        if (json.length > MAX_JSON_CHARS) {
+            return BackupValidation(BackupSummary(false, error = "Файл резервной копии слишком большой"), null)
+        }
+        return parseEnvelope(StringReader(json))
+    }
+
+    fun parseEnvelope(input: Reader): BackupValidation {
         return try {
-            if (json.length > MAX_JSON_CHARS) {
-                return BackupValidation(BackupSummary(false, error = "Файл резервной копии слишком большой"), null)
-            }
-            val env = gson.fromJson(json, BackupEnvelope::class.java)
+            val env = gson.fromJson(input, BackupEnvelope::class.java)
                 ?: return BackupValidation(BackupSummary(false, error = "Пустой файл"), null)
             if (env.format != "booknest-backup") {
                 return BackupValidation(BackupSummary(false, error = "Неизвестный формат файла"), null)
@@ -101,39 +158,30 @@ class BackupManager @Inject constructor(
             if (env.version != 1 || env.payload.schemaVersion != 1) {
                 return BackupValidation(BackupSummary(false, error = "Неподдерживаемая версия резервной копии"), null)
             }
-            val actual = sha256(gson.toJson(env.payload))
-            if (actual != env.sha256) {
+            if (payloadDigest(env.payload) != env.sha256) {
                 return BackupValidation(BackupSummary(false, error = "Проверка целостности не пройдена"), null)
             }
-            val files = env.payload.files.orEmpty()
-            BackupValidation(
-                BackupSummary(
-                    valid = true, createdAt = env.payload.createdAt,
-                    appVersion = env.payload.appVersion,
-                    bookCount = env.payload.books.size,
-                    bookmarkCount = env.payload.bookmarks.size,
-                    annotationCount = env.payload.annotations.size,
-                    collectionCount = env.payload.collections.size,
-                    sessionCount = env.payload.sessions.size,
-                    hasFiles = files.isNotEmpty(), includedFileCount = files.size,
-                    includedBytes = files.values.sumOf { (it.length * 3L / 4L) }
-                ),
-                env
-            )
+            BackupValidation(summaryOf(env.payload), env)
+        } catch (e: OutOfMemoryError) {
+            BackupValidation(BackupSummary(false, error = "Недостаточно памяти для чтения резервной копии"), null)
         } catch (e: Exception) {
             BackupValidation(BackupSummary(false, error = e.message ?: "Повреждённый файл"), null)
         }
     }
 
+    private fun parseEnvelope(input: InputStream): BackupValidation =
+        input.bufferedReader(Charsets.UTF_8).use { parseEnvelope(it) }
+
     suspend fun createBackup(uri: Uri, includeFiles: Boolean): BackupResult = withContext(Dispatchers.IO) {
         try {
-            val env = envelope(snapshot(includeFiles))
-            val json = gson.toJson(env)
-            context.contentResolver.openOutputStream(uri, "wt")?.bufferedWriter()?.use { it.write(json) }
+            context.contentResolver.openOutputStream(uri, "wt")?.buffered()?.use { out ->
+                val summary = exportEnvelopeToStream(includeFiles, out)
+                settingsRepository.update { it.copy(lastBackupAt = System.currentTimeMillis()) }
+                BackupResult.Success(summary)
+            }
                 ?: return@withContext BackupResult.Error("Не удалось открыть файл для записи")
-            val summary = parseEnvelope(json).summary
-            settingsRepository.update { it.copy(lastBackupAt = System.currentTimeMillis()) }
-            BackupResult.Success(summary)
+        } catch (e: OutOfMemoryError) {
+            BackupResult.Error("Недостаточно памяти для создания резервной копии")
         } catch (e: Exception) {
             BackupResult.Error("Ошибка создания резервной копии", e.message ?: "")
         }
@@ -144,14 +192,21 @@ class BackupManager @Inject constructor(
             val dir = File(context.filesDir, "auto_backups").apply { mkdirs() }
             val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
             val file = File(dir, "${prefix}_${stamp}.json")
-            val env = envelope(snapshot(includeFiles))
-            file.writeText(gson.toJson(env))
+            val temp = File(dir, "${file.name}.tmp")
+            val payload = snapshot(includeFiles)
+            temp.outputStream().buffered().use { out -> writeEnvelope(out, payload, payloadDigest(payload)) }
+            if (!temp.renameTo(file)) {
+                temp.copyTo(file, overwrite = true)
+                temp.delete()
+            }
             if (prefix == "auto") {
                 dir.listFiles()?.filter { it.name.startsWith("auto_") }?.sortedByDescending { it.lastModified() }
                     ?.drop(KEEP_AUTO_BACKUPS)?.forEach { it.delete() }
                 settingsRepository.update { it.copy(lastBackupAt = System.currentTimeMillis()) }
             }
             file
+        } catch (_: OutOfMemoryError) {
+            null
         } catch (_: Exception) {
             null
         }
@@ -159,18 +214,23 @@ class BackupManager @Inject constructor(
 
     suspend fun validateUri(uri: Uri): BackupValidation = withContext(Dispatchers.IO) {
         try {
-            val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            context.contentResolver.openInputStream(uri)?.use { input -> parseEnvelope(input) }
                 ?: return@withContext BackupValidation(BackupSummary(false, error = "Не удалось открыть файл"), null)
-            parseEnvelope(text)
+        } catch (e: OutOfMemoryError) {
+            BackupValidation(BackupSummary(false, error = "Недостаточно памяти для чтения резервной копии"), null)
         } catch (e: Exception) {
             BackupValidation(BackupSummary(false, error = e.message ?: "Ошибка чтения"), null)
         }
     }
 
-    fun validateFile(file: File): BackupValidation = try {
-        parseEnvelope(file.readText())
-    } catch (e: Exception) {
-        BackupValidation(BackupSummary(false, error = e.message ?: "Ошибка чтения"), null)
+    suspend fun validateFile(file: File): BackupValidation = withContext(Dispatchers.IO) {
+        try {
+            file.inputStream().use { parseEnvelope(it) }
+        } catch (e: OutOfMemoryError) {
+            BackupValidation(BackupSummary(false, error = "Недостаточно памяти для чтения резервной копии"), null)
+        } catch (e: Exception) {
+            BackupValidation(BackupSummary(false, error = e.message ?: "Ошибка чтения"), null)
+        }
     }
 
     suspend fun restoreUri(uri: Uri, confirmed: Boolean = false): BackupResult = withContext(Dispatchers.IO) {
@@ -183,6 +243,8 @@ class BackupManager @Inject constructor(
         try {
             createInternalBackup(includeFiles = false, prefix = "pre_restore")
             applyEnvelope(env, validation.summary)
+        } catch (e: OutOfMemoryError) {
+            BackupResult.Error("Недостаточно памяти для восстановления")
         } catch (e: Exception) {
             BackupResult.Error("Не удалось восстановить данные", e.message ?: "")
         }
@@ -198,6 +260,8 @@ class BackupManager @Inject constructor(
                 runCatching { createInternalBackup(false, "pre_restore") }
             }
             applyEnvelope(env, validation.summary)
+        } catch (e: OutOfMemoryError) {
+            BackupResult.Error("Недостаточно памяти для восстановления")
         } catch (e: Exception) {
             BackupResult.Error("Не удалось восстановить данные", e.message ?: "")
         }
@@ -297,10 +361,8 @@ class BackupManager @Inject constructor(
     fun formatDate(timestamp: Long, locale: Locale): String =
         SimpleDateFormat("d MMM yyyy, HH:mm", locale).format(Date(timestamp))
 
-    private fun sha256(value: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
-        return digest.joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
-    }
+    private fun hex(bytes: ByteArray): String =
+        bytes.joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 
     companion object {
         private const val MAX_EMBEDDED_BYTES = 48L * 1024 * 1024

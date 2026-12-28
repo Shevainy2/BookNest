@@ -50,19 +50,31 @@ class SyncManager @Inject constructor(
 ) {
     suspend fun export(treeUri: Uri, includeFiles: Boolean): BackupResult = withContext(Dispatchers.IO) {
         try {
-            val json = backupManager.exportEnvelopeJson(includeFiles)
-            writeSyncFile(treeUri, json)
-            val validation = backupManager.parseEnvelope(json)
-            BackupResult.Success(validation.summary)
+            findSyncUri(treeUri)?.let { target ->
+                val summary = context.contentResolver.openOutputStream(target, "wt")?.buffered()?.use { out ->
+                    backupManager.exportEnvelopeToStream(includeFiles, out)
+                } ?: throw IllegalStateException("Не удалось открыть файл для записи")
+                BackupResult.Success(summary)
+            } ?: run {
+                val target = DocumentsContract.createDocument(
+                    context.contentResolver, rootDocumentUri(treeUri), "application/json", SYNC_FILE_NAME
+                ) ?: throw IllegalStateException("Не удалось создать файл в выбранной папке")
+                val summary = context.contentResolver.openOutputStream(target, "wt")?.buffered()?.use { out ->
+                    backupManager.exportEnvelopeToStream(includeFiles, out)
+                } ?: throw IllegalStateException("Не удалось открыть файл для записи")
+                BackupResult.Success(summary)
+            }
+        } catch (e: OutOfMemoryError) {
+            BackupResult.Error("Недостаточно памяти для синхронизации")
         } catch (e: Exception) {
             BackupResult.Error("Не удалось сохранить данные в выбранную папку", e.message ?: "")
         }
     }
 
     suspend fun inspect(treeUri: Uri): SyncInspection = withContext(Dispatchers.IO) {
-        val json = runCatching { readSyncFile(treeUri) }.getOrNull()
+        val syncUri = findSyncUri(treeUri)
             ?: return@withContext SyncInspection(BackupValidation(BackupSummary(false, error = "В папке нет файла синхронизации booknest-sync.json"), null))
-        val validation = backupManager.parseEnvelope(json)
+        val validation = backupManager.validateUri(syncUri)
         val payload = validation.envelope?.payload
         if (!validation.summary.valid || payload == null) return@withContext SyncInspection(validation)
         val local = database.bookDao().getAll()
@@ -76,9 +88,9 @@ class SyncManager @Inject constructor(
     }
 
     suspend fun apply(treeUri: Uri, resolutions: Map<String, SyncResolution>): BackupResult = withContext(Dispatchers.IO) {
-        val json = runCatching { readSyncFile(treeUri) }.getOrNull()
+        val syncUri = findSyncUri(treeUri)
             ?: return@withContext BackupResult.Error("В папке нет файла синхронизации")
-        val validation = backupManager.parseEnvelope(json)
+        val validation = backupManager.validateUri(syncUri)
         val envelope = validation.envelope
         if (!validation.summary.valid || envelope == null) {
             return@withContext BackupResult.Error(validation.summary.error ?: "Повреждённый файл синхронизации")
@@ -201,6 +213,8 @@ class SyncManager @Inject constructor(
                 settingsRepository.update { it.copy(lastBackupAt = System.currentTimeMillis()) }
             }
             result
+        } catch (e: OutOfMemoryError) {
+            BackupResult.Error("Недостаточно памяти для синхронизации")
         } catch (e: Exception) {
             BackupResult.Error("Не удалось применить синхронизацию", e.message ?: "")
         }
@@ -233,20 +247,6 @@ class SyncManager @Inject constructor(
             }
         }
         return null
-    }
-
-    private fun readSyncFile(treeUri: Uri): String? {
-        val uri = findSyncUri(treeUri) ?: return null
-        return context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-    }
-
-    private fun writeSyncFile(treeUri: Uri, json: String) {
-        val existing = findSyncUri(treeUri)
-        val target = existing ?: DocumentsContract.createDocument(
-            context.contentResolver, rootDocumentUri(treeUri), "application/json", SYNC_FILE_NAME
-        ) ?: throw IllegalStateException("Не удалось создать файл в выбранной папке")
-        context.contentResolver.openOutputStream(target, "wt")?.bufferedWriter()?.use { it.write(json) }
-            ?: throw IllegalStateException("Не удалось открыть файл для записи")
     }
 
     companion object {

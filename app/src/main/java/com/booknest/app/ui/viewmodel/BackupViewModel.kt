@@ -41,7 +41,7 @@ class BackupViewModel @Inject constructor(
     }
 
     suspend fun validate(uri: Uri): BackupValidation = backupManager.validateUri(uri)
-    fun validateFile(file: File): BackupValidation = backupManager.validateFile(file)
+    suspend fun validateFile(file: File): BackupValidation = backupManager.validateFile(file)
 
     suspend fun restore(uri: Uri, confirmed: Boolean): BackupResult {
         val result = backupManager.restoreUri(uri, confirmed)

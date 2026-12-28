@@ -219,10 +219,14 @@ fun BackupScreen(
                             )
                         }
                         TextButton(onClick = {
-                            val validation = viewModel.validateFile(file)
-                            if (validation.summary.valid) {
-                                pendingFile = file; pendingUri = null; pendingValidation = validation
-                            } else toast(validation.summary.error ?: context.getString(R.string.backup_invalid))
+                            scope.launch {
+                                busy = true
+                                val validation = viewModel.validateFile(file)
+                                busy = false
+                                if (validation.summary.valid) {
+                                    pendingFile = file; pendingUri = null; pendingValidation = validation
+                                } else toast(validation.summary.error ?: context.getString(R.string.backup_invalid))
+                            }
                         }) { Text(stringResource(R.string.restore)) }
                     }
                 }
