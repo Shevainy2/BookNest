@@ -317,7 +317,7 @@ private fun BackupSummaryText(summary: BackupSummary, context: android.content.C
 }
 
 @Composable
-private fun BackupProgressCard(progress: BackupProgress) {
+internal fun BackupProgressCard(progress: BackupProgress) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,

@@ -503,7 +503,7 @@
     <string name="sync_how_text" formatted="false">BookNest сравнит книги в папке с вашей библиотекой и покажет расхождения в позиции чтения. Новые книги добавятся, заметки, закладки и сессии чтения объединятся. Настройки не переносятся.</string>
     <string name="sync_how_title" formatted="false">Как это работает</string>
     <string name="sync_include_files" formatted="false">Включить файлы книг</string>
-    <string name="sync_include_files_note" formatted="false">Также сохранятся обложки, шрифты и фон. Файл синхронизации станет больше.</string>
+    <string name="sync_include_files_note" formatted="false">Книги, обложки, шрифты и фон сохраняются в ZIP-архив синхронизации. Для большой библиотеки он может занимать много места.</string>
     <string name="sync_inspect" formatted="false">Проверить</string>
     <string name="sync_intro_text" formatted="false">Выберите папку, доступную на ваших устройствах. Сохраните в неё данные на одном устройстве, а на другом проверьте изменения и примените их.</string>
     <string name="sync_intro_title" formatted="false">Синхронизация через папку</string>

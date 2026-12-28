@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import com.booknest.app.data.JsonCodec
 import com.booknest.app.data.backup.BackupManager
 import com.booknest.app.data.backup.BackupPayload
+import com.booknest.app.data.backup.BackupProgress
 import com.booknest.app.data.backup.BackupResult
 import com.booknest.app.data.backup.BackupSummary
 import com.booknest.app.data.backup.BackupValidation
@@ -48,22 +49,23 @@ class SyncManager @Inject constructor(
     private val backupManager: BackupManager,
     private val settingsRepository: SettingsRepository
 ) {
-    suspend fun export(treeUri: Uri, includeFiles: Boolean): BackupResult = withContext(Dispatchers.IO) {
+    suspend fun export(
+        treeUri: Uri,
+        includeFiles: Boolean,
+        onProgress: (BackupProgress) -> Unit = {}
+    ): BackupResult = withContext(Dispatchers.IO) {
         try {
-            findSyncUri(treeUri)?.let { target ->
-                val summary = context.contentResolver.openOutputStream(target, "wt")?.buffered()?.use { out ->
-                    backupManager.exportEnvelopeToStream(includeFiles, out)
-                } ?: throw IllegalStateException("Не удалось открыть файл для записи")
-                BackupResult.Success(summary)
-            } ?: run {
+            val existing = findNamedChild(treeUri, SYNC_FILE_NAME)
+            val target = existing ?: run {
                 val target = DocumentsContract.createDocument(
-                    context.contentResolver, rootDocumentUri(treeUri), "application/json", SYNC_FILE_NAME
+                    context.contentResolver, rootDocumentUri(treeUri), "application/zip", SYNC_FILE_NAME
                 ) ?: throw IllegalStateException("Не удалось создать файл в выбранной папке")
-                val summary = context.contentResolver.openOutputStream(target, "wt")?.buffered()?.use { out ->
-                    backupManager.exportEnvelopeToStream(includeFiles, out)
-                } ?: throw IllegalStateException("Не удалось открыть файл для записи")
-                BackupResult.Success(summary)
+                target
             }
+            val summary = context.contentResolver.openOutputStream(target, "wt")?.buffered()?.use { out ->
+                backupManager.exportSyncArchiveToStream(includeFiles, out, onProgress)
+            } ?: throw IllegalStateException("Не удалось открыть файл для записи")
+            BackupResult.Success(summary)
         } catch (e: OutOfMemoryError) {
             BackupResult.Error("Недостаточно памяти для синхронизации")
         } catch (e: Exception) {
@@ -71,10 +73,13 @@ class SyncManager @Inject constructor(
         }
     }
 
-    suspend fun inspect(treeUri: Uri): SyncInspection = withContext(Dispatchers.IO) {
+    suspend fun inspect(
+        treeUri: Uri,
+        onProgress: (BackupProgress) -> Unit = {}
+    ): SyncInspection = withContext(Dispatchers.IO) {
         val syncUri = findSyncUri(treeUri)
-            ?: return@withContext SyncInspection(BackupValidation(BackupSummary(false, error = "В папке нет файла синхронизации booknest-sync.json"), null))
-        val validation = backupManager.validateUri(syncUri)
+            ?: return@withContext SyncInspection(BackupValidation(BackupSummary(false, error = "В папке нет файла синхронизации"), null))
+        val validation = backupManager.validateUri(syncUri, onProgress)
         val payload = validation.envelope?.payload
         if (!validation.summary.valid || payload == null) return@withContext SyncInspection(validation)
         val local = database.bookDao().getAll()
@@ -87,10 +92,14 @@ class SyncManager @Inject constructor(
         )
     }
 
-    suspend fun apply(treeUri: Uri, resolutions: Map<String, SyncResolution>): BackupResult = withContext(Dispatchers.IO) {
+    suspend fun apply(
+        treeUri: Uri,
+        resolutions: Map<String, SyncResolution>,
+        onProgress: (BackupProgress) -> Unit = {}
+    ): BackupResult = withContext(Dispatchers.IO) {
         val syncUri = findSyncUri(treeUri)
             ?: return@withContext BackupResult.Error("В папке нет файла синхронизации")
-        val validation = backupManager.validateUri(syncUri)
+        val validation = backupManager.validateUri(syncUri, onProgress)
         val envelope = validation.envelope
         if (!validation.summary.valid || envelope == null) {
             return@withContext BackupResult.Error(validation.summary.error ?: "Повреждённый файл синхронизации")
@@ -208,7 +217,18 @@ class SyncManager @Inject constructor(
                 diaryQuotes = diaryQuotes.values.toList(), progressHistory = progressHistory.values.toList(),
                 readingGoals = readingGoals.values.toList(), settings = null, files = remote.files
             )
-            val result = backupManager.applyPayload(merged, validation.summary, restoreSettings = false)
+            val result = if (envelope.embeddedFiles != null) {
+                val input = context.contentResolver.openInputStream(syncUri)
+                    ?: return@withContext BackupResult.Error("Не удалось открыть архив синхронизации")
+                input.use {
+                    backupManager.applyArchivePayload(
+                        it, envelope.embeddedFiles.orEmpty(), merged, validation.summary,
+                        restoreSettings = false, onProgress = onProgress
+                    )
+                }
+            } else {
+                backupManager.applyPayload(merged, validation.summary, restoreSettings = false, onProgress = onProgress)
+            }
             if (result is BackupResult.Success) {
                 settingsRepository.update { it.copy(lastBackupAt = System.currentTimeMillis()) }
             }
@@ -232,7 +252,10 @@ class SyncManager @Inject constructor(
     private fun rootDocumentUri(treeUri: Uri): Uri =
         DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
 
-    private fun findSyncUri(treeUri: Uri): Uri? {
+    private fun findSyncUri(treeUri: Uri): Uri? =
+        findNamedChild(treeUri, SYNC_FILE_NAME) ?: findNamedChild(treeUri, SYNC_FILE_NAME_LEGACY)
+
+    private fun findNamedChild(treeUri: Uri, displayName: String): Uri? {
         val rootId = DocumentsContract.getTreeDocumentId(treeUri)
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, rootId)
         context.contentResolver.query(
@@ -241,7 +264,7 @@ class SyncManager @Inject constructor(
             null, null, null
         )?.use { cursor ->
             while (cursor.moveToNext()) {
-                if (cursor.getString(1) == SYNC_FILE_NAME) {
+                if (cursor.getString(1) == displayName) {
                     return DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0))
                 }
             }
@@ -250,6 +273,7 @@ class SyncManager @Inject constructor(
     }
 
     companion object {
-        const val SYNC_FILE_NAME = "booknest-sync.json"
+        const val SYNC_FILE_NAME = "booknest-sync.zip"
+        const val SYNC_FILE_NAME_LEGACY = "booknest-sync.json"
     }
 }

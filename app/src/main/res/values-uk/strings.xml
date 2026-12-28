@@ -490,7 +490,7 @@
     <string name="sync_how_text" formatted="false">BookNest порівняє книги в теці з вашою бібліотекою й покаже розбіжності в позиції читання. Нові книги додадуться, нотатки, закладки й сесії читання об’єднаються. Налаштування не переносяться.</string>
     <string name="sync_how_title" formatted="false">Як це працює</string>
     <string name="sync_include_files" formatted="false">Включити файли книг</string>
-    <string name="sync_include_files_note" formatted="false">Також збережуться обкладинки, шрифти й тло. Файл синхронізації стане більшим.</string>
+    <string name="sync_include_files_note" formatted="false">Книги, обкладинки, шрифти й тло зберігаються в ZIP-архів синхронізації. Для великої бібліотеки він може займати багато місця.</string>
     <string name="sync_inspect" formatted="false">Перевірити</string>
     <string name="sync_intro_text" formatted="false">Виберіть теку, доступну на ваших пристроях. Збережіть у неї дані на одному пристрої, а на іншому перевірте зміни й застосуйте їх.</string>
     <string name="sync_intro_title" formatted="false">Синхронізація через теку</string>

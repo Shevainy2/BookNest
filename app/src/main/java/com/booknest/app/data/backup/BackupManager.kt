@@ -262,9 +262,15 @@ class BackupManager @Inject constructor(
      * Backup files are stored as binary entries of a ZIP archive next to the JSON metadata.
      * This avoids Base64 inflation and keeps memory flat even for large books and covers.
      */
-    private suspend fun writeZipBackup(out: OutputStream, onProgress: (BackupProgress) -> Unit): BackupSummary {
+    private suspend fun writeZipBackup(
+        out: OutputStream,
+        onProgress: (BackupProgress) -> Unit,
+        includeFiles: Boolean = true
+    ): BackupSummary {
         val payload = snapshot(includeFiles = false, onProgress = onProgress)
-        val candidates = fileCandidates(payload.books, payload.settings ?: AppSettings(), maxBytes = Long.MAX_VALUE)
+        val candidates = if (includeFiles) {
+            fileCandidates(payload.books, payload.settings ?: AppSettings(), maxBytes = Long.MAX_VALUE)
+        } else emptyList()
         val manifest = candidates.map { BackupFileInfo(it.key, it.file.length()) }
         onProgress(BackupProgress("Подготовка данных", null))
         val digest = payloadDigest(payload)
@@ -292,6 +298,18 @@ class BackupManager @Inject constructor(
         }
         onProgress(BackupProgress("Запись архива", 1f))
         return summaryOf(payload, manifest)
+    }
+
+    /**
+     * Folder sync always uses the ZIP snapshot format. With [includeFiles] disabled only the
+     * metadata entry is written; the archive still carries the same versioned envelope.
+     */
+    suspend fun exportSyncArchiveToStream(
+        includeFiles: Boolean,
+        out: OutputStream,
+        onProgress: (BackupProgress) -> Unit = {}
+    ): BackupSummary = withContext(Dispatchers.IO) {
+        writeZipBackup(out, onProgress, includeFiles)
     }
 
     private fun writeZipMetadata(
@@ -366,7 +384,7 @@ class BackupManager @Inject constructor(
                     entry = zip.nextEntry
                 }
             }
-            BackupValidation(BackupSummary(false, error = "В архиве нет файла метаданных резервной копии"), null)
+            BackupValidation(BackupSummary(false, error = "В архиве нет файла метаданных"), null)
         } catch (e: OutOfMemoryError) {
             BackupValidation(BackupSummary(false, error = "Недостаточно памяти для чтения резервной копии"), null)
         } catch (e: Exception) {
@@ -525,12 +543,33 @@ class BackupManager @Inject constructor(
         env: BackupEnvelope,
         summary: BackupSummary,
         onProgress: (BackupProgress) -> Unit
+    ): BackupResult = applyArchivePayload(
+        input, env.embeddedFiles.orEmpty(), env.payload, summary,
+        restoreSettings = true, onProgress = onProgress
+    )
+
+    /**
+     * Applies a payload whose files live in a ZIP archive (backup restore or a merged sync
+     * snapshot). Paths are rewritten before replaceAll so no observer sees another package's
+     * sandbox paths.
+     */
+    suspend fun applyArchivePayload(
+        input: InputStream,
+        embeddedFiles: List<BackupFileInfo>,
+        payload: BackupPayload,
+        summary: BackupSummary,
+        restoreSettings: Boolean,
+        onProgress: (BackupProgress) -> Unit = {}
     ): BackupResult {
-        val imported = extractZipFiles(input, env.embeddedFiles.orEmpty(), onProgress)
-        val remapped = remapPayloadFiles(env.payload, imported, env.payload.settings)
+        val imported = extractZipFiles(input, embeddedFiles, onProgress)
+        val remapped = remapPayloadFiles(payload, imported, if (restoreSettings) payload.settings else null)
         return applyPayload(
-            env.payload.copy(books = remapped.books, files = null, settings = remapped.settings),
-            summary, restoreSettings = true, onProgress = onProgress
+            payload.copy(
+                books = remapped.books,
+                files = null,
+                settings = if (restoreSettings) remapped.settings else null
+            ),
+            summary, restoreSettings = restoreSettings, onProgress = onProgress
         )
     }
 

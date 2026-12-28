@@ -5,7 +5,9 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -62,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.booknest.app.R
+import com.booknest.app.data.backup.BackupProgress
 import com.booknest.app.data.backup.BackupResult
 import com.booknest.app.data.sync.SyncInspection
 import com.booknest.app.domain.model.SyncConflict
@@ -81,6 +84,7 @@ fun SyncScreen(
     viewModel: SyncViewModel = hiltViewModel()
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val progress by viewModel.progress.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pendingInspection by remember { mutableStateOf<SyncInspection?>(null) }
@@ -109,8 +113,9 @@ fun SyncScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -207,6 +212,14 @@ fun SyncScreen(
                 }
             }
         }
+        val currentProgress = progress
+        AnimatedVisibility(
+            visible = currentProgress != null,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+        ) {
+            if (currentProgress != null) BackupProgressCard(currentProgress)
+        }
+        }
     }
 
     val inspection = pendingInspection
@@ -218,6 +231,16 @@ fun SyncScreen(
             text = {
                 Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                     Text(stringResource(R.string.sync_dialog_summary, inspection.localBookCount, inspection.remoteBookCount, inspection.newBookCount), style = MaterialTheme.typography.bodyMedium)
+                    val summary = inspection.validation.summary
+                    Text(
+                        if (summary.hasFiles) stringResource(
+                            R.string.backup_summary_files,
+                            summary.includedFileCount,
+                            summary.includedBytes / 1024 / 1024
+                        ) else stringResource(R.string.backup_summary_no_files),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
                     if (conflicts.isEmpty()) {
                         Text(stringResource(R.string.sync_no_conflicts), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
                     } else {
@@ -233,11 +256,11 @@ fun SyncScreen(
                     onClick = {
                         val target = folder ?: return@Button
                         val decisions = resolutions.toMap()
+                        pendingInspection = null
                         scope.launch {
                             busy = true
                             val result = viewModel.apply(target, decisions)
                             busy = false
-                            pendingInspection = null
                             when (result) {
                                 is BackupResult.Success -> toast(context.getString(R.string.sync_applied))
                                 is BackupResult.Error -> toast(result.message + if (result.detail.isNotBlank()) ": ${result.detail}" else "")

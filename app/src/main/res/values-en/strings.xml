@@ -490,7 +490,7 @@
     <string name="sync_how_text" formatted="false">BookNest compares the books in the folder with your library and flags reading position conflicts. New books are added and notes, bookmarks and reading sessions are merged. Settings aren’t transferred.</string>
     <string name="sync_how_title" formatted="false">How it works</string>
     <string name="sync_include_files" formatted="false">Include book files</string>
-    <string name="sync_include_files_note" formatted="false">Covers, fonts and background are included too. The sync file will be larger.</string>
+    <string name="sync_include_files_note" formatted="false">Books, covers, fonts and background are stored in the sync ZIP archive. A large library can make it quite big.</string>
     <string name="sync_inspect" formatted="false">Check</string>
     <string name="sync_intro_text" formatted="false">Choose a folder shared across your devices. Save your data to it on one device, then inspect and apply the changes on another.</string>
     <string name="sync_intro_title" formatted="false">Folder sync</string>
