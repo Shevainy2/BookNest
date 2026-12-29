@@ -33,6 +33,7 @@ data class TtsUiState(
     val isPreparing: Boolean = false,
     val speed: Float = 1f,
     val pitch: Float = 1f,
+    val paragraphPauseMs: Int = 0,
     val selectedVoice: String? = null,
     val voices: List<TtsVoiceInfo> = emptyList(),
     val sleepAt: Long? = null,
@@ -51,12 +52,17 @@ object TtsController {
         _state.value = transform(_state.value)
     }
 
-    internal fun resetBook(bookId: String, title: String, author: String, coverPath: String?, paragraphs: Int, index: Int, speed: Float, pitch: Float) {
+    internal fun resetBook(
+        bookId: String, title: String, author: String, coverPath: String?,
+        paragraphs: Int, index: Int, speed: Float, pitch: Float,
+        paragraphPauseMs: Int = 0
+    ) {
         val previous = _state.value
         _state.value = previous.copy(
             bookId = bookId, bookTitle = title, author = author, coverPath = coverPath,
             paragraphIndex = index, paragraphCount = paragraphs, isPlaying = true,
-            isPaused = false, isPreparing = true, speed = speed, pitch = pitch, error = null,
+            isPaused = false, isPreparing = true, speed = speed, pitch = pitch,
+            paragraphPauseMs = paragraphPauseMs, error = null,
             chapterIndex = 0, blockIndex = 0, readerPage = null, readerPageTotal = null
         )
     }

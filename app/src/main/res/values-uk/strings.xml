@@ -531,7 +531,9 @@
     <string name="tts_notification_title" formatted="false">Озвучування</string>
     <string name="tts_pause" formatted="false">Пауза</string>
     <string name="tts_pdf_unsupported" formatted="false">Озвучування недоступне для PDF</string>
-    <string name="tts_pitch" formatted="false">Тон</string>
+<string name="tts_pitch" formatted="false">Тон</string>
+<string name="tts_paragraph_pause" formatted="false">Пауза між абзацами</string>
+<string name="tts_paragraph_pause_value" formatted="false">%1$d мс</string>
     <string name="tts_playback_error" formatted="false">Не вдалося озвучити текст</string>
     <string name="tts_preparing" formatted="false">Підготовка…</string>
     <string name="tts_previous" formatted="false">Попередній абзац</string>

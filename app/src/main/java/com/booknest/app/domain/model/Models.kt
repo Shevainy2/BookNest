@@ -114,6 +114,8 @@ data class AppSettings(
     val showReaderChapter: Boolean = true,
     val ttsSpeed: Float = 1f,
     val ttsPitch: Float = 1f,
+    /** Extra silence inserted between spoken paragraphs. 0 keeps engine gaps minimal. */
+    val ttsParagraphPauseMs: Int = 0,
     val ttsVoice: String? = null,
     /** "right" — progress left, transport controls right; "left" — the opposite. */
     val ttsHandedness: String = "right",

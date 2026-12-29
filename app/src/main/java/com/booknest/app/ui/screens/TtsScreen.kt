@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -196,6 +197,9 @@ fun TtsScreen(
     var customSleepText by remember { mutableStateOf("15") }
     var speed by remember(bookId) { mutableStateOf(settings.ttsSpeed) }
     var pitch by remember(bookId) { mutableStateOf(settings.ttsPitch) }
+    var paragraphPauseMs by remember(bookId) {
+        mutableIntStateOf(settings.ttsParagraphPauseMs.coerceIn(0, TtsService.MAX_PARAGRAPH_PAUSE_MS))
+    }
     var notificationAsked by remember { mutableStateOf(false) }
     var autoStartHandled by rememberSaveable(bookId) { mutableStateOf(false) }
     val initialCompletionToken = remember(bookId) { TtsController.state.value.completionToken }
@@ -236,7 +240,7 @@ fun TtsScreen(
             index = index.coerceIn(0, paragraphs.lastIndex),
             speed = speed, pitch = pitch,
             voice = tts.selectedVoice ?: settings.ttsVoice,
-            languageTag = languageTag
+            languageTag = languageTag, paragraphPauseMs = paragraphPauseMs
         )
     }
 
@@ -253,10 +257,11 @@ fun TtsScreen(
         onNarrationFinished()
     }
 
-    LaunchedEffect(tts.bookId, tts.speed, tts.pitch) {
+    LaunchedEffect(tts.bookId, tts.speed, tts.pitch, tts.paragraphPauseMs) {
         if (tts.bookId == bookId) {
             speed = tts.speed
             pitch = tts.pitch
+            paragraphPauseMs = tts.paragraphPauseMs
         }
     }
     val sleepAt = tts.sleepAt
@@ -310,7 +315,8 @@ fun TtsScreen(
             coverPath = current.coverPath, paragraphs = paragraphs,
             index = if (startAnchor != null) indexForAnchor(startAnchor) else savedStartIndex(current),
             speed = settings.ttsSpeed, pitch = settings.ttsPitch,
-            voice = settings.ttsVoice, languageTag = languageTag
+            voice = settings.ttsVoice, languageTag = languageTag,
+            paragraphPauseMs = settings.ttsParagraphPauseMs
         )
         autoStartHandled = true
     }
@@ -649,6 +655,33 @@ fun TtsScreen(
                                 valueRange = 0.5f..2f, modifier = Modifier.weight(1f)
                             )
                             Text(String.format(Locale.US, "%.2f", pitch), style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(44.dp))
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Timer, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                            Text(
+                                stringResource(R.string.tts_paragraph_pause),
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(start = 8.dp).width(112.dp)
+                            )
+                            Slider(
+                                value = paragraphPauseMs.toFloat(),
+                                onValueChange = { raw ->
+                                    paragraphPauseMs = ((raw / 50f).roundToInt() * 50)
+                                        .coerceIn(0, TtsService.MAX_PARAGRAPH_PAUSE_MS)
+                                },
+                                onValueChangeFinished = {
+                                    TtsService.setParagraphPause(context, paragraphPauseMs)
+                                    settingsVm.update { it.copy(ttsParagraphPauseMs = paragraphPauseMs) }
+                                },
+                                valueRange = 0f..TtsService.MAX_PARAGRAPH_PAUSE_MS.toFloat(),
+                                steps = (TtsService.MAX_PARAGRAPH_PAUSE_MS / 50) - 1,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                stringResource(R.string.tts_paragraph_pause_value, paragraphPauseMs),
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.width(54.dp)
+                            )
                         }
                     }
                 }
