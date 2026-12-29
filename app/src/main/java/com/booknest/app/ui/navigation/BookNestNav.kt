@@ -191,10 +191,21 @@ fun BookNestApp(
         }
     }
     LaunchedEffect(pendingTtsBook) {
-        if (pendingTtsBook != null) {
-            navController.navigate("tts/$pendingTtsBook")
-            onTtsConsumed()
+        val bookId = pendingTtsBook ?: return@LaunchedEffect
+        val current = navController.currentBackStackEntry
+        val alreadyOnRequestedTts = current?.destination?.route == Routes.TTS &&
+            current.arguments?.getString("bookId") == bookId
+        if (!alreadyOnRequestedTts) {
+            // Widget/notification taps can arrive while the narration screen is already on
+            // top. Pushing another TTS destination there makes Back reveal the previous TTS
+            // copy. Replace any existing TTS destination instead, leaving the screen below it
+            // as the single Back target (reader, book card or library).
+            navController.navigate("tts/$bookId") {
+                launchSingleTop = true
+                popUpTo(Routes.TTS) { inclusive = true }
+            }
         }
+        onTtsConsumed()
     }
 
     ModalNavigationDrawer(

@@ -112,4 +112,60 @@ class ReaderPagingTest {
         val titles = buildTocEntries(chapters).map { it.title }
         assertEquals(listOf("Глава 1", "Часть 2"), titles)
     }
+
+    private fun assertTickPositions(expected: List<Float>, ticks: List<ReaderProgressTick>) {
+        assertEquals(expected.size, ticks.size)
+        expected.zip(ticks).forEach { (position, tick) ->
+            assertEquals(position, tick.position, 0.0001f)
+        }
+    }
+
+    @Test fun `progress ticks mark chapters and subchapters`() {
+        val ticks = buildReaderProgressTicks(
+            chapterCount = 4,
+            subchapterPositions = listOf(0.25f, 0.3125f, 0.75f, 0.95f)
+        )
+        assertEquals(listOf(true, false, true, true, false), ticks.map { it.major })
+        assertTickPositions(listOf(0.25f, 0.3125f, 0.5f, 0.75f, 0.95f), ticks)
+    }
+
+    @Test fun `chapter mark wins when a subchapter starts on the same position`() {
+        val ticks = buildReaderProgressTicks(
+            chapterCount = 2,
+            subchapterPositions = listOf(0.5f, 0.50001f, 0f, 1f)
+        )
+        assertEquals(1, ticks.size)
+        assertEquals(true, ticks.single().major)
+        assertEquals(0.5f, ticks.single().position, 0.0001f)
+    }
+
+    @Test fun `a single chapter can still show subchapter ticks`() {
+        val ticks = buildReaderProgressTicks(
+            chapterCount = 1,
+            subchapterPositions = listOf(0.2f, 0.8f, 0.8f)
+        )
+        assertEquals(listOf(false, false), ticks.map { it.major })
+        assertTickPositions(listOf(0.2f, 0.8f), ticks)
+    }
+
+    @Test fun `subchapter tick positions use the heading page inside its chapter`() {
+        val positions = chapterSubheadingTickPositions(
+            chapterPosition = 1,
+            chapterCount = 4,
+            chapterPageCount = 5,
+            headingPageIndexes = listOf(0, 2, 4, 4)
+        )
+        assertTickPositions(listOf(0.25f, 0.375f, 0.5f), positions.map { ReaderProgressTick(it, false) })
+        assertEquals(
+            emptyList<Float>(),
+            chapterSubheadingTickPositions(0, 1, 1, listOf(0))
+        )
+    }
+
+    @Test fun `pdf progress ticks follow page fractions`() {
+        assertEquals(emptyList<ReaderProgressTick>(), buildPdfProgressTicks(2))
+        val ticks = buildPdfProgressTicks(5)
+        assertEquals(listOf(true, true, true), ticks.map { it.major })
+        assertTickPositions(listOf(0.25f, 0.5f, 0.75f), ticks)
+    }
 }

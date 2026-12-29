@@ -52,8 +52,12 @@ fun readerLayoutSignature(
 object ReaderPageCountStore {
     private val _counts = MutableStateFlow<Map<String, Map<Int, Int>>>(emptyMap())
     val counts: StateFlow<Map<String, Map<Int, Int>>> = _counts
+    /** Per-chapter subchapter tick positions for each layout, persisted next to page counts. */
+    private val _headingTicks = MutableStateFlow<Map<String, Map<Int, List<Float>>>>(emptyMap())
+    val headingTicks: StateFlow<Map<String, Map<Int, List<Float>>>> = _headingTicks
     private var prefs: SharedPreferences? = null
     private const val PREFS_NAME = "reader_page_counts"
+    private const val TICKS_MARKER = "#t#"
 
     /** Loads counts saved by previous runs, so huge books are not re-paginated from zero. */
     @Synchronized
@@ -66,7 +70,21 @@ object ReaderPageCountStore {
             return
         }
         val loaded = mutableMapOf<String, MutableMap<Int, Int>>()
+        val loadedTicks = mutableMapOf<String, MutableMap<Int, List<Float>>>()
         for ((storedKey, value) in p.all) {
+            val ticksSeparator = storedKey.lastIndexOf(TICKS_MARKER)
+            if (ticksSeparator > 0) {
+                if (value !is String) continue
+                val chapter = storedKey.substring(ticksSeparator + TICKS_MARKER.length).toIntOrNull() ?: continue
+                val signature = runCatching {
+                    String(Base64.decode(storedKey.substring(0, ticksSeparator), Base64.NO_WRAP), Charsets.UTF_8)
+                }.getOrNull() ?: continue
+                val ticks = if (value.isBlank()) emptyList() else {
+                    value.split(',').mapNotNull { it.trim().toFloatOrNull() }
+                }
+                loadedTicks.getOrPut(signature) { mutableMapOf() }[chapter] = ticks
+                continue
+            }
             if (value !is Int) continue
             val separator = storedKey.lastIndexOf('#')
             if (separator <= 0) continue
@@ -83,6 +101,15 @@ object ReaderPageCountStore {
                 merged
             }
         }
+        if (loadedTicks.isNotEmpty()) {
+            _headingTicks.update { current ->
+                val merged = loadedTicks.mapValues { it.value.toMutableMap() }.toMutableMap()
+                current.forEach { (signature, values) ->
+                    merged.getOrPut(signature) { mutableMapOf() }.putAll(values)
+                }
+                merged
+            }
+        }
     }
 
     fun put(key: String, chapterIndex: Int, count: Int) {
@@ -92,6 +119,17 @@ object ReaderPageCountStore {
             else all + (key to (current + (chapterIndex to count)))
         }
         prefs?.edit()?.putInt(storedKey(key, chapterIndex), count)?.apply()
+    }
+
+    fun putHeadingTicks(key: String, chapterIndex: Int, ticks: List<Float>) {
+        _headingTicks.update { all ->
+            val current = all[key].orEmpty()
+            if (current[chapterIndex] == ticks) all
+            else all + (key to (current + (chapterIndex to ticks)))
+        }
+        prefs?.edit()
+            ?.putString(storedHeadingKey(key, chapterIndex), ticks.joinToString(","))
+            ?.apply()
     }
 
     fun reset(key: String) {
@@ -108,4 +146,7 @@ object ReaderPageCountStore {
         Base64.encodeToString(key.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
 
     private fun storedKey(key: String, chapterIndex: Int): String = encodedPrefix(key) + "#" + chapterIndex
+
+    private fun storedHeadingKey(key: String, chapterIndex: Int): String =
+        encodedPrefix(key) + TICKS_MARKER + chapterIndex
 }

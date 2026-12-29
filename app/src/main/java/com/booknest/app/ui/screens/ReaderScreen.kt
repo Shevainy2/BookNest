@@ -117,6 +117,7 @@ import com.booknest.app.ui.reader.PageItem
 import com.booknest.app.ui.reader.PagedReaderBody
 import com.booknest.app.ui.reader.PdfReaderBody
 import com.booknest.app.ui.reader.ReaderPage
+import com.booknest.app.ui.reader.ReaderProgressTick
 import com.booknest.app.ui.reader.ReaderPaginator
 import com.booknest.app.ui.reader.LocalReaderTtsTapOverride
 import com.booknest.app.ui.reader.LocalReaderBrightnessGesture
@@ -131,6 +132,10 @@ import com.booknest.app.ui.reader.ReaderSeek
 import com.booknest.app.ui.reader.ReaderSelectionDialog
 import com.booknest.app.ui.reader.ReaderViewport
 import com.booknest.app.ui.reader.TocSheet
+import com.booknest.app.ui.reader.buildPdfProgressTicks
+import com.booknest.app.ui.reader.buildReaderProgressTicks
+import com.booknest.app.ui.reader.chapterSubheadingTickPositions
+import com.booknest.app.ui.reader.chapterSubheadings
 import com.booknest.app.ui.reader.findExactPageForAnchor
 import com.booknest.app.ui.reader.readerHyphenationLocale
 import com.booknest.app.ui.reader.readerLayoutSignature
@@ -167,6 +172,7 @@ fun ReaderScreen(
     val ttsState by TtsController.state.collectAsStateWithLifecycle()
     val pendingReaderSeek by ReaderNavigationRequests.pending.collectAsStateWithLifecycle()
     val pageCountTables by ReaderPageCountStore.counts.collectAsStateWithLifecycle()
+    val headingTickTables by ReaderPageCountStore.headingTicks.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -369,6 +375,19 @@ fun ReaderScreen(
         bookId, settings, family, ReaderViewport.contentWidthPx, ReaderViewport.contentHeightPx
     )
     val wholeCounts = pageCountTables[layoutSignature].orEmpty()
+    val headingTicksForLayout = headingTickTables[layoutSignature].orEmpty()
+    val progressTicks = remember(
+        orderedChapters.size, headingTicksForLayout, isPdf, pageCount
+    ) {
+        if (isPdf) {
+            buildPdfProgressTicks(pageCount.takeIf { it > 0 } ?: orderedChapters.size)
+        } else {
+            buildReaderProgressTicks(
+                chapterCount = orderedChapters.size,
+                subchapterPositions = headingTicksForLayout.values.flatten()
+            )
+        }
+    }
     val readingChapterPosition = orderedChapters.indexOfFirst { it.chapterIndex == location.anchor.chapterIndex }
     val countsBeforeReadingKnown = !isPdf && readingChapterPosition >= 0 &&
         orderedChapters.take(readingChapterPosition).all { wholeCounts[it.chapterIndex] != null }
@@ -649,23 +668,48 @@ fun ReaderScreen(
                         seekTarget = ReaderSeek(anchor = location.anchor)
                     }
                 }
-                // Fill in page counts for all remaining chapters in the background so the
-                // reader (and the TTS screen) can show numbering for the WHOLE book. Counts
-                // from already loaded/prefetched chapters are reused, and each chapter is
+                // Fill in page counts and subchapter tick positions for all remaining chapters
+                // in the background so the reader (and the TTS screen) can show numbering for
+                // the WHOLE book and a tick for every chapter/subchapter. Each chapter is
                 // paginated with exactly the same geometry/typography as the visible pages.
                 LaunchedEffect(countLayoutSignature, chapters, paginationDone) {
                     if (!paginationDone || chapters.isEmpty()) return@LaunchedEffect
-                    for (ch in orderedChapters) {
-                        if (ReaderPageCountStore.counts.value[countLayoutSignature]?.containsKey(ch.chapterIndex) == true) continue
+                    for ((chapterPosition, ch) in orderedChapters.withIndex()) {
+                        val knownCounts = ReaderPageCountStore.counts.value[countLayoutSignature].orEmpty()
+                        val knownTicks = ReaderPageCountStore.headingTicks.value[countLayoutSignature].orEmpty()
+                        if (knownCounts.containsKey(ch.chapterIndex) && knownTicks.containsKey(ch.chapterIndex)) continue
                         val dims = chapterImageDimensions(ch, mediaDir)
                         var count = 0
+                        val subheadingBlocks = withContext(Dispatchers.Default) {
+                            chapterSubheadings(ch).map { it.blockIndex }.toSet()
+                        }
+                        val headingPages = mutableMapOf<Int, Int>()
                         ReaderPaginator(scanMeasurer, density).paginate(
                             chapters = listOf(ch), settings = settings, family = family,
                             textColor = textColor, widthPx = contentWidth, heightPx = contentHeight,
                             images = dims, hyphenationLocale = hyphenationLocale,
                             dispatcher = ReaderCountScanDispatcher
-                        ) { count++ }
+                        ) { page ->
+                            if (subheadingBlocks.isNotEmpty()) {
+                                page.items.forEach { item ->
+                                    if (item.blockIndex in subheadingBlocks) {
+                                        headingPages.putIfAbsent(item.blockIndex, count)
+                                    }
+                                }
+                            }
+                            count++
+                        }
                         ReaderPageCountStore.put(countLayoutSignature, ch.chapterIndex, count)
+                        ReaderPageCountStore.putHeadingTicks(
+                            countLayoutSignature,
+                            ch.chapterIndex,
+                            chapterSubheadingTickPositions(
+                                chapterPosition = chapterPosition,
+                                chapterCount = orderedChapters.size,
+                                chapterPageCount = count,
+                                headingPageIndexes = headingPages.values
+                            )
+                        )
                     }
                 }
                 val mediaFiles = pages.flatMap { page ->
@@ -834,7 +878,7 @@ fun ReaderScreen(
             ReaderProgressEdge(
                 progress = location.progress, sliderValue = sliderValue,
                 pageNumber = pageNumberForDisplay, pageTotal = pageTotalForDisplay,
-                chapterCount = orderedChapters.size,
+                ticks = progressTicks,
                 enabled = orderedChapters.size > 1 || pageCount > 1,
                 background = background, textColor = textColor,
                 onValueChange = { value -> updateSliderValue(value) },
@@ -983,7 +1027,8 @@ private fun ReaderTitleEdge(
 
 @Composable
 private fun ReaderProgressEdge(
-    progress: Float, sliderValue: Float?, pageNumber: Int?, pageTotal: Int?, chapterCount: Int,
+    progress: Float, sliderValue: Float?, pageNumber: Int?, pageTotal: Int?,
+    ticks: List<ReaderProgressTick>,
     enabled: Boolean, background: Color, textColor: Color,
     onValueChange: (Float) -> Unit, onValueChangeFinished: () -> Unit,
     modifier: Modifier = Modifier
@@ -1031,15 +1076,16 @@ private fun ReaderProgressEdge(
                 ),
                 modifier = Modifier.fillMaxWidth().height(22.dp)
             )
-            if (chapterCount > 1) {
+            if (ticks.isNotEmpty()) {
                 Canvas(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(14.dp)) {
-                    for (index in 1 until chapterCount) {
-                        val x = size.width * index / chapterCount
+                    ticks.forEach { tick ->
+                        val x = size.width * tick.position.coerceIn(0f, 1f)
+                        val halfHeight = if (tick.major) 4.dp.toPx() else 2.4.dp.toPx()
                         drawLine(
-                            color = textColor.copy(alpha = 0.58f),
-                            start = Offset(x, size.height / 2f - 4.dp.toPx()),
-                            end = Offset(x, size.height / 2f + 4.dp.toPx()),
-                            strokeWidth = 1.2.dp.toPx()
+                            color = textColor.copy(alpha = if (tick.major) 0.62f else 0.42f),
+                            start = Offset(x, size.height / 2f - halfHeight),
+                            end = Offset(x, size.height / 2f + halfHeight),
+                            strokeWidth = if (tick.major) 1.3.dp.toPx() else 1.dp.toPx()
                         )
                     }
                 }

@@ -167,36 +167,54 @@ data class TocEntry(
     val isChapter: Boolean
 )
 
+internal data class ChapterSubheading(
+    val blockIndex: Int,
+    val title: String,
+    val level: Int
+)
+
+private fun normalizeTocTitle(value: String): String =
+    value.trim().lowercase().replace(Regex("\\s+"), " ")
+
+private fun isMeaningfulTocTitle(value: String): Boolean = value.any { it.isLetterOrDigit() }
+
+/** Subheadings that belong to [chapter]'s nested table of contents, in reading order. */
+internal fun chapterSubheadings(chapter: ChapterEntity): List<ChapterSubheading> {
+    val blocks = ReaderBlockCache.blocks(chapter)
+    val titleIndex = blocks.indexOfFirst { block ->
+        (block.type == BlockType.HEADING1 || block.type == BlockType.HEADING2 || block.type == BlockType.HEADING3) &&
+            normalizeTocTitle(block.text) == normalizeTocTitle(chapter.title)
+    }
+    // Skip the chapter's own heading (and any body/book title before it); only nested
+    // subheadings become children in the table of contents.
+    val start = if (titleIndex >= 0) titleIndex + 1 else 1
+    val result = mutableListOf<ChapterSubheading>()
+    for (index in start until blocks.size) {
+        val block = blocks[index]
+        if (block.type != BlockType.HEADING1 && block.type != BlockType.HEADING2 && block.type != BlockType.HEADING3) continue
+        val text = block.text.trim()
+        if (text.isEmpty() || !isMeaningfulTocTitle(text)) continue
+        val level = if (block.type == BlockType.HEADING3) 2 else 1
+        result += ChapterSubheading(index, text, level)
+    }
+    return result
+}
+
 /**
  * Builds the nested table of contents from chapter titles plus HEADING2/HEADING3 blocks.
  * Runs off the main thread from TocSheet; decoded blocks come from ReaderBlockCache.
  */
 fun buildTocEntries(chapters: List<ChapterEntity>): List<TocEntry> {
-    fun normalizeTitle(value: String): String = value.trim().lowercase().replace(Regex("\\s+"), " ")
     // Scene-break subtitles such as «* * *» or «—» are parsed as headings by FB2/EPUB and
     // must not turn into pseudo-chapters in the table of contents. A real title contains
     // at least one letter or digit.
-    fun isMeaningfulTitle(value: String): Boolean = value.any { it.isLetterOrDigit() }
     val result = mutableListOf<TocEntry>()
     for (chapter in chapters.sortedBy { it.chapterIndex }) {
-        if (isMeaningfulTitle(chapter.title)) {
+        if (isMeaningfulTocTitle(chapter.title)) {
             result += TocEntry(chapter.chapterIndex, 0, chapter.title, 0, true)
         }
-        val blocks = ReaderBlockCache.blocks(chapter)
-        val titleIndex = blocks.indexOfFirst { block ->
-            (block.type == BlockType.HEADING1 || block.type == BlockType.HEADING2 || block.type == BlockType.HEADING3) &&
-                normalizeTitle(block.text) == normalizeTitle(chapter.title)
-        }
-        // Skip the chapter's own heading (and any body/book title before it); only nested
-        // subheadings become children in the table of contents.
-        val start = if (titleIndex >= 0) titleIndex + 1 else 1
-        for (index in start until blocks.size) {
-            val block = blocks[index]
-            if (block.type != BlockType.HEADING1 && block.type != BlockType.HEADING2 && block.type != BlockType.HEADING3) continue
-            val text = block.text.trim()
-            if (text.isEmpty() || !isMeaningfulTitle(text)) continue
-            val level = if (block.type == BlockType.HEADING3) 2 else 1
-            result += TocEntry(chapter.chapterIndex, index, text, level, false)
+        for (subheading in chapterSubheadings(chapter)) {
+            result += TocEntry(chapter.chapterIndex, subheading.blockIndex, subheading.title, subheading.level, false)
         }
     }
     return result
