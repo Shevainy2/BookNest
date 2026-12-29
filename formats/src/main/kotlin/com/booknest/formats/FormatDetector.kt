@@ -4,7 +4,6 @@ import java.io.File
 import java.io.FileInputStream
 import java.nio.charset.StandardCharsets
 import java.util.Locale
-import java.util.zip.ZipFile
 
 /** Content-signature detection. Every failure is deliberately treated as "not recognized". */
 internal object FormatDetector {
@@ -58,7 +57,7 @@ internal object FormatDetector {
 
     private fun inspectZip(file: File): BookFormat {
         try {
-            ZipFile(file).use { zip ->
+             openZipFile(file).use { zip ->
                 var hasDocxPart = false
                 var hasFb2 = false
                 var hasContainer = false

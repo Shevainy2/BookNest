@@ -300,6 +300,42 @@ internal fun normalizeZipPath(path: String): String? {
     return if (parts.isEmpty()) null else parts.joinToString("/")
 }
 
+/**
+ * Opens a ZIP archive even when legacy tools saved non-UTF-8 entry names without the
+ * UTF-8 flag. JDK 17 and Android reject such headers with "invalid CEN header", so retry
+ * with legacy single-byte encodings used by Russian/DOS Windows archivers. UTF-8 archives
+ * keep using the default constructor.
+ */
+internal fun openZipFile(file: File): ZipFile {
+    var firstError: Exception? = null
+
+    fun attempt(charset: Charset?): ZipFile? {
+        val zip = try {
+            if (charset == null) ZipFile(file) else ZipFile(file, charset)
+        } catch (e: Exception) {
+            if (firstError == null) firstError = e
+            return null
+        }
+        try {
+            // Android defers malformed-name failures until entries() is iterated.
+            val enumeration = zip.entries()
+            while (enumeration.hasMoreElements()) enumeration.nextElement()
+            return zip
+        } catch (e: Exception) {
+            if (firstError == null) firstError = e
+            runCatching { zip.close() }
+            return null
+        }
+    }
+
+    attempt(null)?.let { return it }
+    for (charsetName in listOf("IBM866", "IBM437", "ISO-8859-1")) {
+        val charset = runCatching { Charset.forName(charsetName) }.getOrNull() ?: continue
+        attempt(charset)?.let { return it }
+    }
+    throw firstError ?: IOException("Cannot open ZIP archive '${file.name}'")
+}
+
 private fun hexValue(c: Char): Int = when (c) {
     in '0'..'9' -> c - '0'
     in 'a'..'f' -> c - 'a' + 10
@@ -412,7 +448,7 @@ internal class ZipArchive private constructor(
     companion object {
         fun open(file: File, description: String): ZipArchive {
             val zip = try {
-                ZipFile(file)
+                 openZipFile(file)
             } catch (e: IOException) {
                 throw BookFormatException("$description is not a valid ZIP archive: ${e.message ?: "cannot open"}", e)
             } catch (e: SecurityException) {
