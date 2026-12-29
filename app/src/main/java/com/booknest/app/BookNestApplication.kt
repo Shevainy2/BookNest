@@ -6,6 +6,7 @@ import androidx.work.Configuration
 import com.booknest.app.data.prefs.SettingsRepository
 import com.booknest.app.data.repository.LibraryRepository
 import com.booknest.app.data.work.BackupScheduler
+import com.booknest.app.ui.reader.ReaderPageCache
 import com.booknest.app.ui.reader.ReaderPageCountStore
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +26,7 @@ class BookNestApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        ReaderPageCache.init(this)
         ReaderPageCountStore.init(this)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             repository.ensureDefaults()

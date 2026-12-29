@@ -1,9 +1,11 @@
 package com.booknest.app.ui.reader
 
+import androidx.compose.ui.unit.dp
 import com.booknest.app.data.JsonCodec
 import com.booknest.app.data.local.ChapterEntity
 import com.booknest.formats.BlockType
 import com.booknest.formats.ContentBlock
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -11,6 +13,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.nio.file.Files
 
 class ReaderPageCacheTest {
     @Before
@@ -59,5 +64,47 @@ class ReaderPageCacheTest {
             readerPageCacheKey("layout-a", first, mapOf("img" to ImageDimensions(10, 20)), null)
         )
         assertEquals(base, readerPageCacheKey("layout-a", first, emptyMap(), null))
+    }
+
+    @Test
+    fun `pages survive memory clear and are restored from disk`() = runTest {
+        val directory = Files.createTempDirectory("booknest-page-cache").toFile()
+        try {
+            ReaderPageCache.initDirectory(directory)
+            val pages = listOf(
+                ReaderPage(
+                    chapterIndex = 7,
+                    chapterTitle = "Глава 7",
+                    items = listOf(
+                        PageItem.TextItem(0, 0, 5, "Текст", BlockType.PARAGRAPH, true, 2.dp, true),
+                        PageItem.ImageItem(3, "img-1", 640, 480, 4.dp),
+                        PageItem.SeparatorItem(4, 1.dp)
+                    )
+                )
+            )
+            ReaderPageCache.put("book|7|layout", pages)
+            ReaderPageCache.clearMemory()
+            assertNull(ReaderPageCache.get("book|7|layout"))
+
+            assertEquals(pages, ReaderPageCache.load("book|7|layout"))
+            assertNotNull(ReaderPageCache.get("book|7|layout"))
+        } finally {
+            ReaderPageCache.clear()
+            ReaderPageCache.initDirectory(null)
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `page cache codec rejects truncated data`() {
+        val pages = listOf(
+            ReaderPage(0, "Глава", listOf(
+                PageItem.TextItem(0, 0, 3, "Да.", BlockType.PARAGRAPH, true, 0.dp, true)
+            ))
+        )
+        val full = ByteArrayOutputStream().also { ReaderPageCacheCodec.write(it, pages) }.toByteArray()
+        assertEquals(pages, ReaderPageCacheCodec.read(ByteArrayInputStream(full)))
+        assertNull(ReaderPageCacheCodec.read(ByteArrayInputStream(full.copyOf(full.size / 2))))
+        assertNull(ReaderPageCacheCodec.read(ByteArrayInputStream(byteArrayOf(1, 2, 3))))
     }
 }

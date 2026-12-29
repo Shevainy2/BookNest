@@ -644,7 +644,7 @@ fun ReaderScreen(
                 }
                 var paginationDone by remember(*paginationKey) { mutableStateOf(cachedPages != null) }
                 LaunchedEffect(*paginationKey) {
-                    val cached = ReaderPageCache.get(pageCacheKey)
+                    val cached = ReaderPageCache.load(pageCacheKey)
                     if (cached != null) {
                         pages.clear()
                         pages.addAll(cached)
@@ -671,7 +671,7 @@ fun ReaderScreen(
                         }
                     }
                     ReaderPageCountStore.put(countLayoutSignature, chapter.chapterIndex, pages.size)
-                    ReaderPageCache.put(pageCacheKey, pages.toList())
+                    withContext(Dispatchers.IO) { ReaderPageCache.put(pageCacheKey, pages.toList()) }
                     paginationDone = true
                     Log.d("BookNestPerf", "chapter ${chapter.chapterIndex}: paginated ${pages.size} pages in ${SystemClock.uptimeMillis() - startedAt} ms")
                 }
@@ -693,7 +693,7 @@ fun ReaderScreen(
                     val nextDims = chapterImageDimensions(nextChapter, mediaDir)
                     val nextCacheKey = readerPageCacheKey(countLayoutSignature, nextChapter, nextDims, hyphenationLocale)
                     val appended = mutableListOf<ReaderPage>()
-                    val cachedNext = ReaderPageCache.get(nextCacheKey)
+                    val cachedNext = ReaderPageCache.load(nextCacheKey)
                     if (cachedNext != null) {
                         appended.addAll(cachedNext)
                         Log.d("BookNestPerf", "prefetch chapter ${nextChapter.chapterIndex}: ${appended.size} pages from cache")
@@ -703,7 +703,7 @@ fun ReaderScreen(
                             textColor = textColor, widthPx = contentWidth, heightPx = contentHeight,
                             images = nextDims, hyphenationLocale = hyphenationLocale
                         ) { appended += it }
-                        ReaderPageCache.put(nextCacheKey, appended)
+                        withContext(Dispatchers.IO) { ReaderPageCache.put(nextCacheKey, appended) }
                         Log.d("BookNestPerf", "prefetch chapter ${nextChapter.chapterIndex}: ${appended.size} pages")
                     }
                     if (appended.isNotEmpty()) {
@@ -729,7 +729,7 @@ fun ReaderScreen(
                     val previousDims = chapterImageDimensions(previousChapter, mediaDir)
                     val previousCacheKey = readerPageCacheKey(countLayoutSignature, previousChapter, previousDims, hyphenationLocale)
                     val prepended = mutableListOf<ReaderPage>()
-                    val cachedPrevious = ReaderPageCache.get(previousCacheKey)
+                    val cachedPrevious = ReaderPageCache.load(previousCacheKey)
                     if (cachedPrevious != null) {
                         prepended.addAll(cachedPrevious)
                         Log.d("BookNestPerf", "prefetch previous chapter ${previousChapter.chapterIndex}: ${prepended.size} pages from cache")
@@ -739,7 +739,7 @@ fun ReaderScreen(
                             textColor = textColor, widthPx = contentWidth, heightPx = contentHeight,
                             images = previousDims, hyphenationLocale = hyphenationLocale
                         ) { prepended += it }
-                        ReaderPageCache.put(previousCacheKey, prepended)
+                        withContext(Dispatchers.IO) { ReaderPageCache.put(previousCacheKey, prepended) }
                     }
                     if (prepended.isNotEmpty()) {
                         Log.d("BookNestPerf", "prefetch previous chapter ${previousChapter.chapterIndex}: ${prepended.size} pages")

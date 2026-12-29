@@ -1,8 +1,10 @@
 package com.booknest.app.ui.reader
 
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontFamily
 import com.booknest.app.data.JsonCodec
 import com.booknest.app.data.local.ChapterEntity
+import com.booknest.app.domain.model.AppSettings
 import com.booknest.app.domain.model.ReaderAnchor
 import com.booknest.formats.BlockType
 import com.booknest.formats.ContentBlock
@@ -291,5 +293,13 @@ class ReaderPagingTest {
         val ticks = buildPdfProgressTicks(5)
         assertEquals(listOf(true, true, true), ticks.map { it.major })
         assertTickPositions(listOf(0.25f, 0.5f, 0.75f), ticks)
+    }
+
+    @Test fun `reader layout signature uses a stable built-in font key`() {
+        val settings = AppSettings()
+        val first = readerLayoutSignature("signature-book", settings, FontFamily.Serif, 600, 900)
+        val second = readerLayoutSignature("signature-book", settings, FontFamily.Serif, 600, 900)
+        assertEquals(first, second)
+        assertTrue(first.contains("builtin:${FontFamily.Serif}"))
     }
 }

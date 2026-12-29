@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import java.io.File
 
 data class ReaderPendingSeek(val bookId: String, val anchor: ReaderAnchor)
 
@@ -42,7 +43,18 @@ object ReaderViewport {
 
 fun readerLayoutSignature(
     bookId: String, settings: AppSettings, family: FontFamily, widthPx: Int, heightPx: Int
-): String = "$bookId|${settings.reader}|${settings.customFonts}|$widthPx|$heightPx|${family.hashCode()}"
+): String {
+    // FontFamily.Serif/SansSerif/Monospace are plain singletons whose hashCode is an identity
+    // hash, so it changes between processes and invalidates persisted page counts, ticks and
+    // the page cache on every cold start. Use stable settings/family names instead.
+    val reader = settings.reader
+    val customFont = settings.customFonts.firstOrNull { it.id == reader.customFontId }
+    val customFontKey = customFont
+        ?.takeIf { reader.fontFamily == "custom" && it.path.isNotBlank() && File(it.path).isFile }
+        ?.let { "custom:${it.id}:${it.path}" }
+    val fontKey = customFontKey ?: "builtin:$family"
+    return "$bookId|$reader|${settings.customFonts}|$widthPx|$heightPx|$fontKey"
+}
 
 /**
  * Whole-book page counts per chapter for each layout signature. The reader fills this
