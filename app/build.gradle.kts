@@ -13,8 +13,8 @@ android {
         applicationId = "com.booknest.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 50
-        versionName = "1.6.3"
+        versionCode = 51
+        versionName = "1.6.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -111,8 +111,9 @@ dependencies {
     ksp("androidx.hilt:hilt-compiler:1.2.0")
 
     implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
+implementation("androidx.datastore:datastore-preferences:1.1.1")
+implementation("androidx.documentfile:documentfile:1.0.1")
+implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("org.jsoup:jsoup:1.18.1")

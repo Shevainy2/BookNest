@@ -76,6 +76,7 @@ import com.booknest.app.ui.screens.DiaryHistoryScreen
 import com.booknest.app.ui.screens.DiaryNotesQuotesScreen
 import com.booknest.app.ui.screens.GroupDetailScreen
 import com.booknest.app.ui.screens.LibraryScreen
+import com.booknest.app.ui.screens.LibraryStorageScreen
 import com.booknest.app.ui.screens.NotesScreen
 import com.booknest.app.ui.screens.OnlineMetadataScreen
 import com.booknest.app.ui.screens.OnboardingScreen
@@ -116,6 +117,7 @@ const val BOOK_METADATA = "book/{bookId}/metadata"
     const val APPEARANCE = "appearance"
     const val BACKUP = "backup"
     const val SYNC = "sync"
+    const val LIBRARY_STORAGE = "library_storage"
     const val SHELF = "shelf/{shelfId}"
     const val COLLECTION = "collection/{collectionId}"
     const val GROUP = "group/{kind}/{value}"
@@ -198,7 +200,8 @@ fun BookNestApp(
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = route in bottomRoutes || route in listOf(
-            Routes.READING_SETTINGS, Routes.APPEARANCE, Routes.BACKUP, Routes.SYNC, Routes.ABOUT
+            Routes.READING_SETTINGS, Routes.APPEARANCE, Routes.BACKUP, Routes.SYNC,
+            Routes.LIBRARY_STORAGE, Routes.ABOUT
         ),
         drawerContent = {
             DrawerContent(
@@ -295,6 +298,7 @@ fun BookNestApp(
                         onOpenAppearance = { navController.navigate(Routes.APPEARANCE) },
                         onOpenBackup = { navController.navigate(Routes.BACKUP) },
                         onOpenSync = { navController.navigate(Routes.SYNC) },
+                        onOpenStorage = { navController.navigate(Routes.LIBRARY_STORAGE) },
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
                         onOpenUpdateHistory = { navController.navigate(Routes.UPDATE_HISTORY) }
                     )
@@ -381,6 +385,13 @@ fun BookNestApp(
                 }
                 composable(Routes.SYNC) {
                     SyncScreen(settingsVm = settingsVm, onBack = { navController.popBackStack() })
+                }
+                composable(Routes.LIBRARY_STORAGE) {
+                    LibraryStorageScreen(
+                        settingsVm = settingsVm,
+                        libraryVm = libraryVm,
+                        onBack = { navController.popBackStack() }
+                    )
                 }
                 composable(Routes.SHELF, arguments = listOf(navArgument("shelfId") { type = NavType.StringType })) { entry ->
                     ShelfDetailScreen(

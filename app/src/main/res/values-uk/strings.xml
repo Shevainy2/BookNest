@@ -712,4 +712,35 @@
     <string name="metadata_error_disabled_detail">джерело вимкнено.</string>
     <string name="metadata_error_no_query_detail">порожній пошуковий запит.</string>
     <string name="metadata_error_unknown_detail">не вдалося виконати запит.</string>
+    <string name="settings_storage_subtitle" formatted="false">Де зберігати файли книг; перенесення бібліотеки</string>
+    <string name="storage_title" formatted="false">Папка бібліотеки</string>
+    <string name="storage_intro_title" formatted="false">Де зберігати книги</string>
+    <string name="storage_intro_text" formatted="false">Файли книг можна зберігати у вибраній папці, наприклад на SD-картці. BookNest переносить їх сам; обкладинки, нотатки, прогрес і база даних залишаються в захищеній пам’яті застосунку.</string>
+    <string name="storage_transfer_note" formatted="false">Перенесення спочатку копіює файли й перевіряє розмір. Якщо копіювання не вдалося, бібліотека залишиться на попередньому місці. Не перейменовуйте та не видаляйте файли у вибраній папці вручну.</string>
+    <string name="storage_current_title" formatted="false">Зараз використовується</string>
+    <string name="storage_internal_name" formatted="false">Внутрішня пам’ять застосунку</string>
+    <string name="storage_internal_hint" formatted="false">Файли книг лежать у приватній папці BookNest. Інші застосунки не мають до неї прямого доступу.</string>
+    <string name="storage_external_hint" formatted="false">Файли книг лежать у вибраній вами папці.</string>
+    <string name="storage_folder_fallback" formatted="false">Вибрана папка</string>
+    <string name="storage_folder_unavailable" formatted="false">Папка недоступна для запису. Виберіть її знову або вкажіть інше місце.</string>
+    <string name="storage_books_with_files" formatted="false">Книг із файлами: %1$d · %2$s</string>
+    <string name="storage_choose_folder" formatted="false">Вибрати папку</string>
+    <string name="storage_choose_and_move" formatted="false">Вибрати папку й перенести</string>
+    <string name="storage_move_other" formatted="false">Перенести в іншу папку</string>
+    <string name="storage_choose_other_folder" formatted="false">Вибрати іншу папку</string>
+    <string name="storage_return_internal" formatted="false">Повернути до внутрішньої пам’яті</string>
+    <string name="storage_confirm_title" formatted="false">Перенести бібліотеку?</string>
+    <string name="storage_confirm_empty_title" formatted="false">Змінити папку бібліотеки?</string>
+    <string name="storage_confirm_text" formatted="false">Файли %1$d книг (%2$s) буде скопійовано в нове місце: %3$s. Після перевірки старі копії буде видалено. Обкладинки, нотатки й прогрес залишаться на місці.</string>
+    <string name="storage_confirm_empty_text" formatted="false">Нове місце для файлів книг: %1$s. Зараз книг із файлами немає, переносити нічого.</string>
+    <string name="storage_confirm_move" formatted="false">Перенести</string>
+    <string name="storage_confirm_save" formatted="false">Зберегти</string>
+    <string name="storage_moving_title" formatted="false">Перенесення бібліотеки</string>
+    <string name="storage_progress" formatted="false">Скопійовано %1$s із %2$s</string>
+    <string name="storage_move_done" formatted="false">Перенесено книг: %1$d</string>
+    <string name="storage_move_done_skipped" formatted="false">Перенесено книг: %1$d. Не знайдено файлів: %2$d — ці книги залишилися на попередньому місці.</string>
+    <string name="storage_folder_changed" formatted="false">Папку бібліотеки змінено</string>
+    <string name="storage_cleanup_warning" formatted="false">Не вдалося видалити старі копії: %1$d.</string>
+    <string name="storage_move_failed" formatted="false">Не вдалося перенести бібліотеку. Вона залишилася на попередньому місці.</string>
+    <string name="storage_permission_failed" formatted="false">Не вдалося отримати постійний доступ до вибраної папки.</string>
 </resources>

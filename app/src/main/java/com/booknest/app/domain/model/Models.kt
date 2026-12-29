@@ -119,6 +119,8 @@ data class AppSettings(
     val ttsHandedness: String = "right",
     val autoBackupEnabled: Boolean = false,
     val lastBackupAt: Long = 0L,
+    /** SAF tree for managed book files; null keeps the private app folder. */
+    val libraryFolderUri: String? = null,
     val syncFolderUri: String? = null,
     val syncBookFiles: Boolean = false,
     val dailyReminderEnabled: Boolean = false,

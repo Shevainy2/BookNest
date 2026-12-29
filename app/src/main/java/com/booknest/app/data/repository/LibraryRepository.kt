@@ -17,6 +17,7 @@ import com.booknest.app.data.local.ReadingProgressEntity
 import com.booknest.app.data.local.ReadingSessionEntity
 import com.booknest.app.data.local.ShelfBookEntity
 import com.booknest.app.data.local.ShelfEntity
+import com.booknest.app.data.storage.LibraryStorage
 import com.booknest.app.domain.model.STATUS_FINISHED
 import com.booknest.app.domain.model.STATUS_READING
 import com.booknest.app.domain.model.STATUS_WANT
@@ -33,7 +34,8 @@ import javax.inject.Singleton
 @Singleton
 class LibraryRepository @Inject constructor(
     private val database: BookNestDatabase,
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val libraryStorage: LibraryStorage
 ) {
     private val bookDao = database.bookDao()
     private val chapterDao = database.chapterDao()
@@ -239,7 +241,7 @@ class LibraryRepository @Inject constructor(
     suspend fun deleteBook(book: BookEntity, deleteManagedFiles: Boolean) {
         bookDao.delete(book)
         if (deleteManagedFiles) {
-            runCatching { File(book.filePath).delete() }
+            libraryStorage.deleteManagedFile(book.filePath)
             book.coverPath?.let { runCatching { File(it).delete() } }
             runCatching { mediaDir(book.id).deleteRecursively() }
         }
@@ -427,6 +429,7 @@ class LibraryRepository @Inject constructor(
     }
 
     suspend fun clearAllUserData() {
+        libraryStorage.deleteAllManagedFiles()
         database.clearAllTables()
         for (dir in listOf("books", "covers", "media", "fonts", "backups", "sync")) {
             runCatching { File(context.filesDir, dir).deleteRecursively() }

@@ -13,6 +13,9 @@ import com.booknest.app.data.JsonCodec
 import com.booknest.app.data.local.BookEntity
 import com.booknest.app.data.local.ChapterEntity
 import com.booknest.app.data.repository.LibraryRepository
+import com.booknest.app.data.storage.LibraryStorage
+import com.booknest.app.data.storage.StoredBookFile
+import com.booknest.app.data.storage.safeBookFileName
 import com.booknest.app.domain.BookCoverGenerator
 import com.booknest.app.domain.model.ImportError
 import com.booknest.app.domain.model.ImportResult
@@ -28,6 +31,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.UUID
@@ -38,7 +42,8 @@ import kotlin.coroutines.coroutineContext
 @Singleton
 class BookImportManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val repository: LibraryRepository
+    private val repository: LibraryRepository,
+    private val libraryStorage: LibraryStorage
 ) {
     fun nameForUri(uri: Uri): String {
         runCatching {
@@ -93,8 +98,9 @@ class BookImportManager @Inject constructor(
         onStage: (String) -> Unit = {}
     ): ImportResult =
         withContext(Dispatchers.IO) {
-            val safeName = safeFileName(fileName)
-            val temp = File(repository.booksDir(), "${UUID.randomUUID()}_$safeName")
+            val safeName = safeBookFileName(fileName)
+            val storedName = "${UUID.randomUUID()}_$safeName"
+            val temp = File(File(context.cacheDir, "imports").apply { mkdirs() }, storedName)
             val digest = MessageDigest.getInstance("SHA-256")
             var total = 0L
             try {
@@ -129,7 +135,7 @@ class BookImportManager @Inject constructor(
                     }
                 }
                 onStage("parsing")
-                finishImport(temp, safeName, total, hash, onStage, attachToBookId)
+                finishImport(temp, storedName, safeName, total, hash, onStage, attachToBookId)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 temp.delete()
                 ImportResult.Cancelled(fileName)
@@ -154,6 +160,7 @@ class BookImportManager @Inject constructor(
 
     private suspend fun finishImport(
         temp: File,
+        storedName: String,
         fileName: String,
         total: Long,
         hash: String,
@@ -165,7 +172,7 @@ class BookImportManager @Inject constructor(
             temp.delete()
             return ImportResult.Failure(fileName, ImportError.UNSUPPORTED)
         }
-        if (format == BookFormat.PDF) return finishPdf(temp, fileName, total, hash, onStage, attachToBookId)
+        if (format == BookFormat.PDF) return finishPdf(temp, storedName, fileName, total, hash, onStage, attachToBookId)
 
         val parsed = BookFormats.parse(temp, format)
         if (parsed.chapters.isEmpty() || parsed.chapters.all { it.blocks.isEmpty() }) {
@@ -173,11 +180,12 @@ class BookImportManager @Inject constructor(
             return ImportResult.Failure(fileName, ImportError.EMPTY)
         }
         onStage("saving")
-        return saveParsedBook(temp, fileName, total, hash, parsed, onStage, attachToBookId)
+        return saveParsedBook(temp, storedName, fileName, total, hash, parsed, onStage, attachToBookId)
     }
 
     private suspend fun saveParsedBook(
-        managedFile: File,
+        temp: File,
+        storedName: String,
         fileName: String,
         total: Long,
         hash: String,
@@ -189,7 +197,7 @@ class BookImportManager @Inject constructor(
         val now = System.currentTimeMillis()
         val existing = if (attachToBookId != null) repository.getBook(attachToBookId) else null
         if (attachToBookId != null && existing == null) {
-            runCatching { managedFile.delete() }
+            runCatching { temp.delete() }
             return ImportResult.Failure(fileName, ImportError.IO, "Book not found")
         }
         val title = parsed.metadata.title.trim().ifBlank { titleFromFileName(fileName) }
@@ -198,6 +206,7 @@ class BookImportManager @Inject constructor(
             mkdirs()
         }
         val renamed = mutableMapOf<String, String>()
+        var storedFile: StoredBookFile? = null
         try {
             for ((key, bytes) in parsed.media) {
                 coroutineContext.ensureActive()
@@ -223,6 +232,9 @@ class BookImportManager @Inject constructor(
                 )
             }
             val parsedCover = saveCover(id, parsed.cover, parsed.coverExtension, title, parsed.metadata.author)
+            val persisted = libraryStorage.persistImportedFile(temp, storedName)
+                ?: throw IOException("Не удалось сохранить файл в папке библиотеки")
+            storedFile = persisted
             val genresText = parsed.metadata.genres.joinToString(", ") { it.trim() }.trim(',', ' ')
             val entity = if (existing != null) {
                 val keptCover = existing.coverPath?.takeIf { File(it).isFile } ?: parsedCover
@@ -237,7 +249,7 @@ class BookImportManager @Inject constructor(
                     publisher = existing.publisher ?: parsed.metadata.publisher?.trim()?.takeIf { it.isNotEmpty() },
                     year = existing.year ?: parsed.metadata.year,
                     isbn = existing.isbn ?: parsed.metadata.isbn?.trim()?.takeIf { it.isNotEmpty() },
-                    format = parsed.format.name, filePath = managedFile.absolutePath,
+                    format = parsed.format.name, filePath = persisted.locator, fileName = persisted.fileName,
                     coverPath = keptCover, fileSize = total, contentHash = hash,
                     updatedAt = now, chapterCount = chapters.size
                 )
@@ -252,7 +264,7 @@ class BookImportManager @Inject constructor(
                     publisher = parsed.metadata.publisher?.trim()?.takeIf { it.isNotEmpty() },
                     year = parsed.metadata.year,
                     isbn = parsed.metadata.isbn?.trim()?.takeIf { it.isNotEmpty() },
-                    format = parsed.format.name, filePath = managedFile.absolutePath,
+                    format = parsed.format.name, filePath = persisted.locator, fileName = persisted.fileName,
                     coverPath = parsedCover, fileSize = total, contentHash = hash,
                     addedAt = now, status = STATUS_WANT, chapterCount = chapters.size
                 )
@@ -262,14 +274,15 @@ class BookImportManager @Inject constructor(
             onStage("done")
             return ImportResult.Success(id, entity.title, entity.status)
         } catch (e: Exception) {
-            runCatching { managedFile.delete() }
+            runCatching { temp.delete() }
+            storedFile?.let { runCatching { libraryStorage.deleteManagedFile(it.locator) } }
             runCatching { mediaDir.deleteRecursively() }
             throw e
         }
     }
 
     private suspend fun finishPdf(
-        temp: File, fileName: String, total: Long, hash: String,
+        temp: File, storedName: String, fileName: String, total: Long, hash: String,
         onStage: (String) -> Unit, attachToBookId: String? = null
     ): ImportResult {
         val id = attachToBookId ?: UUID.randomUUID().toString()
@@ -309,15 +322,21 @@ class BookImportManager @Inject constructor(
             ChapterEntity(bookId = id, chapterIndex = index, title = "Страница ${index + 1}", blocksJson = "[]")
         }
         val keptCover = existing?.coverPath?.takeIf { File(it).isFile } ?: coverPath
+        val storedFile = libraryStorage.persistImportedFile(temp, storedName)
+        if (storedFile == null) {
+            temp.delete()
+            return ImportResult.Failure(fileName, ImportError.IO, "Не удалось сохранить файл в папке библиотеки")
+        }
         val entity = if (existing != null) {
             existing.copy(
                 title = existing.title.ifBlank { title }, format = BookFormat.PDF.name,
-                filePath = temp.absolutePath, coverPath = keptCover, fileSize = total,
+                filePath = storedFile.locator, fileName = storedFile.fileName, coverPath = keptCover, fileSize = total,
                 contentHash = hash, updatedAt = now, chapterCount = pageCount
             )
         } else {
             BookEntity(
-                id = id, title = title, format = BookFormat.PDF.name, filePath = temp.absolutePath,
+                id = id, title = title, format = BookFormat.PDF.name,
+                filePath = storedFile.locator, fileName = storedFile.fileName,
                 coverPath = keptCover, fileSize = total, contentHash = hash, addedAt = now,
                 status = STATUS_WANT, chapterCount = pageCount
             )
@@ -329,6 +348,7 @@ class BookImportManager @Inject constructor(
             ImportResult.Success(id, entity.title, entity.status)
         } catch (e: Exception) {
             runCatching { temp.delete() }
+            runCatching { libraryStorage.deleteManagedFile(storedFile.locator) }
             ImportResult.Failure(fileName, ImportError.IO, e.message ?: "")
         }
     }
@@ -382,14 +402,6 @@ class BookImportManager @Inject constructor(
     private fun isSupportedName(name: String): Boolean {
         val n = name.lowercase()
         return ACCEPTED_SUFFIXES.any { n.endsWith(it) }
-    }
-
-    private fun safeFileName(name: String): String {
-        val cleaned = name.substringAfterLast('/').substringAfterLast('\\')
-            .replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "_")
-            .trim().trimEnd('.', ' ')
-        val limited = cleaned.takeLast(96).ifBlank { "book.txt" }
-        return limited
     }
 
     private fun titleFromFileName(fileName: String): String {

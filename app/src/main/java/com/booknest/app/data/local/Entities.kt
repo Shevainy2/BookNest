@@ -24,6 +24,8 @@ data class BookEntity(
     val isbn: String? = null,
     val format: String,
     val filePath: String,
+    /** Actual file name, needed because SAF URIs do not expose a filesystem path. */
+    val fileName: String? = null,
     val coverPath: String? = null,
     val fileSize: Long = 0L,
     val contentHash: String = "",
@@ -220,7 +222,10 @@ data class ReadingGoalEntity(
 
 /** True only when the book has an actual readable file. Imported diary-only records have none. */
 fun BookEntity.hasReadableFile(): Boolean =
-    filePath.isNotBlank() && runCatching { java.io.File(filePath).isFile }.getOrDefault(false)
+    filePath.isNotBlank() && (
+        filePath.startsWith("content://") ||
+            runCatching { java.io.File(filePath).isFile }.getOrDefault(false)
+        )
 
 /** Diary-only records created by the ReaderDiary importer (never real BookNest books). */
 fun BookEntity.isReaderDiaryOnlyImport(): Boolean = id.startsWith("rd_") && filePath.isBlank()

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
@@ -88,6 +89,7 @@ fun SettingsScreen(
     onOpenAppearance: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenSync: () -> Unit,
+    onOpenStorage: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenUpdateHistory: () -> Unit
 ) {
@@ -185,6 +187,8 @@ fun SettingsScreen(
             }
             item("data") {
                 SettingsGroup(stringResource(R.string.settings_group_data)) {
+                    SettingsRow(Icons.Rounded.Folder, stringResource(R.string.storage_title), stringResource(R.string.settings_storage_subtitle), onOpenStorage)
+                    SettingsDivider()
                     SettingsRow(Icons.Rounded.Backup, stringResource(R.string.backup_title), stringResource(R.string.settings_backup_subtitle), onOpenBackup)
                     SettingsDivider()
                     SettingsRow(Icons.Rounded.CloudSync, stringResource(R.string.sync_title), stringResource(R.string.settings_sync_subtitle), onOpenSync)

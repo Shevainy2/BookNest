@@ -20,6 +20,7 @@ import com.booknest.app.data.local.ReadingSessionEntity
 import com.booknest.app.data.local.ShelfBookEntity
 import com.booknest.app.data.local.ShelfEntity
 import com.booknest.app.data.prefs.SettingsRepository
+import com.booknest.app.data.storage.bookFileExists
 import com.booknest.app.domain.model.SyncConflict
 import com.booknest.app.domain.model.SyncResolution
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -123,8 +124,10 @@ class SyncManager @Inject constructor(
                     else -> remoteBook.updatedAt > localBook.updatedAt
                 }
                 if (takeRemote) {
+                    val localFile = if (!bookFileExists(context, remoteBook.filePath)) localBook else null
                     val adapted = remoteBook.copy(
-                        filePath = if (!File(remoteBook.filePath).exists() && localBook != null) localBook.filePath else remoteBook.filePath,
+                        filePath = localFile?.filePath ?: remoteBook.filePath,
+                        fileName = localFile?.fileName ?: remoteBook.fileName,
                         coverPath = if ((remoteBook.coverPath == null || !File(remoteBook.coverPath).exists()) && localBook?.coverPath != null) localBook.coverPath else remoteBook.coverPath
                     )
                     mergedBooks[remoteBook.id] = adapted

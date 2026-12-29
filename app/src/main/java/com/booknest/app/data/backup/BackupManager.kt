@@ -9,6 +9,11 @@ import com.booknest.app.data.local.BookEntity
 import com.booknest.app.data.local.BookNestDatabase
 import com.booknest.app.data.prefs.SettingsRepository
 import com.booknest.app.data.repository.LibraryRepository
+import com.booknest.app.data.storage.LibraryStorage
+import com.booknest.app.data.storage.bookFileSize
+import com.booknest.app.data.storage.fileNameHint
+import com.booknest.app.data.storage.openBookInputStream
+import com.booknest.app.data.storage.safeBookFileName
 import com.booknest.app.domain.model.AppSettings
 import com.booknest.app.domain.model.CustomFont
 import com.google.gson.GsonBuilder
@@ -40,7 +45,8 @@ class BackupManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val database: BookNestDatabase,
     private val repository: LibraryRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val libraryStorage: LibraryStorage
 ) {
     private val gson = GsonBuilder().serializeNulls().create()
 
@@ -83,14 +89,14 @@ class BackupManager @Inject constructor(
         onProgress: (BackupProgress) -> Unit
     ): Map<String, String> {
         val candidates = fileCandidates(books, settings)
-        val total = candidates.sumOf { it.file.length() }
+        val total = candidates.sumOf { it.size }
         val result = LinkedHashMap<String, String>()
         var done = 0L
         onProgress(BackupProgress("Подготовка файлов", 0.20f))
         for (candidate in candidates) {
-            val encoded = encodeEmbeddedFile(candidate.file) ?: continue
+            val encoded = encodeEmbeddedFile(candidate) ?: continue
             result[candidate.key] = encoded
-            done += candidate.file.length()
+            done += candidate.size
             onProgress(
                 BackupProgress(
                     "Подготовка файлов",
@@ -102,34 +108,49 @@ class BackupManager @Inject constructor(
         return result
     }
 
-    private data class EmbeddedFile(val key: String, val file: File)
+    private data class EmbeddedFile(
+        val key: String,
+        val size: Long,
+        val open: () -> InputStream?
+    )
 
     private fun fileCandidates(
         books: List<com.booknest.app.data.local.BookEntity>,
         settings: AppSettings,
         maxBytes: Long = MAX_EMBEDDED_BYTES
     ): List<EmbeddedFile> {
-        val candidates = LinkedHashMap<String, File>()
+        val candidates = LinkedHashMap<String, EmbeddedFile>()
         var total = 0L
-        fun add(key: String, file: File?) {
-            if (file == null || !file.isFile) return
-            if (file.length() <= 0 || total + file.length() > maxBytes) return
+        fun add(key: String, size: Long, open: () -> InputStream?) {
+            if (size <= 0L || total + size > maxBytes) return
             val safeKey = key.replace('\\', '/')
             if (!safeKey.startsWith("files/") || ".." in safeKey.split('/')) return
-            candidates[safeKey] = file
-            total += file.length()
+            if (safeKey in candidates) return
+            candidates[safeKey] = EmbeddedFile(safeKey, size, open)
+            total += size
+        }
+        fun addFile(key: String, file: File?) {
+            if (file == null || !file.isFile) return
+            add(key, file.length()) { file.inputStream() }
         }
         for (book in books) {
-            add("files/books/${File(book.filePath).name}", File(book.filePath))
-            book.coverPath?.let { add("files/covers/${File(it).name}", File(it)) }
+            if (book.filePath.isNotBlank()) {
+                val locator = book.filePath
+                val size = bookFileSize(context, locator) ?: book.fileSize
+                val name = safeBookFileName(
+                    book.fileName?.takeIf { it.isNotBlank() } ?: fileNameHint(locator)
+                )
+                add("files/books/$name", size) { openBookInputStream(context, locator) }
+            }
+            book.coverPath?.let { addFile("files/covers/${File(it).name}", File(it)) }
             val media = File(context.filesDir, "media/${book.id}")
-            media.listFiles()?.forEach { f -> add("files/media/${book.id}/${f.name}", f) }
+            media.listFiles()?.forEach { f -> addFile("files/media/${book.id}/${f.name}", f) }
         }
         settings.customFonts.forEach { font ->
-            add("files/fonts/${File(font.path).name}", File(font.path))
+            addFile("files/fonts/${File(font.path).name}", File(font.path))
         }
-        settings.libraryHeroImage?.let { add("files/hero/${File(it).name}", File(it)) }
-        return candidates.map { (key, file) -> EmbeddedFile(key, file) }
+        settings.libraryHeroImage?.let { addFile("files/hero/${File(it).name}", File(it)) }
+        return candidates.values.toList()
     }
 
     /**
@@ -137,13 +158,14 @@ class BackupManager @Inject constructor(
      * Base64 String and crashed the process; gzip shrinks it to ~6 MB and the streamed
      * compression never holds the whole raw file in memory. Old uncompressed files stay readable.
      */
-    private fun encodeEmbeddedFile(file: File): String? = runCatching {
+    private fun encodeEmbeddedFile(candidate: EmbeddedFile): String? = runCatching {
         val compressed = ByteArrayOutputStream()
         GZIPOutputStream(compressed).use { gzip ->
-            file.inputStream().buffered().use { input -> input.copyTo(gzip, 64 * 1024) }
+            candidate.open()?.buffered()?.use { input -> input.copyTo(gzip, 64 * 1024) }
+                ?: throw IllegalStateException("Не удалось открыть файл")
         }
         val base64 = Base64.encodeToString(compressed.toByteArray(), Base64.NO_WRAP)
-        "$COMPRESSED_FILE_PREFIX${file.length()}:$base64"
+        "$COMPRESSED_FILE_PREFIX${candidate.size}:$base64"
     }.getOrNull()
 
     private fun embeddedFileSize(encoded: String): Long {
@@ -271,7 +293,7 @@ class BackupManager @Inject constructor(
         val candidates = if (includeFiles) {
             fileCandidates(payload.books, payload.settings ?: AppSettings(), maxBytes = Long.MAX_VALUE)
         } else emptyList()
-        val manifest = candidates.map { BackupFileInfo(it.key, it.file.length()) }
+        val manifest = candidates.map { BackupFileInfo(it.key, it.size) }
         onProgress(BackupProgress("Подготовка данных", null))
         val digest = payloadDigest(payload)
         onProgress(BackupProgress("Запись архива", null))
@@ -279,14 +301,15 @@ class BackupManager @Inject constructor(
             zip.putNextEntry(ZipEntry(BACKUP_METADATA_ENTRY))
             writeZipMetadata(zip, payload, digest, manifest)
             zip.closeEntry()
-            val total = candidates.sumOf { it.file.length() }.coerceAtLeast(1L)
+            val total = candidates.sumOf { it.size }.coerceAtLeast(1L)
             var done = 0L
             onProgress(BackupProgress("Запись архива", 0.40f))
             for (candidate in candidates) {
                 zip.putNextEntry(ZipEntry(candidate.key))
-                candidate.file.inputStream().buffered().use { input -> input.copyTo(zip, 64 * 1024) }
+                candidate.open()?.buffered()?.use { input -> input.copyTo(zip, 64 * 1024) }
+                    ?: throw IllegalStateException("Не удалось открыть файл ${candidate.key}")
                 zip.closeEntry()
-                done += candidate.file.length()
+                done += candidate.size
                 onProgress(
                     BackupProgress(
                         "Запись архива",
@@ -582,13 +605,20 @@ class BackupManager @Inject constructor(
         restoreSettings: Boolean = true,
         onProgress: (BackupProgress) -> Unit = {}
     ): BackupResult {
-        var restoredSettings = if (restoreSettings) payload.settings?.copy(onboardingDone = true) else null
+        val currentFolder = settingsRepository.current().libraryFolderUri
+        val restoreFolder = currentFolder?.takeIf { value ->
+            val uri = libraryStorage.treeUriFrom(value)
+            uri != null && libraryStorage.describeFolder(uri).available
+        }
+        var restoredSettings = if (restoreSettings) {
+            payload.settings?.copy(onboardingDone = true, libraryFolderUri = restoreFolder)
+        } else null
         var booksToRestore = payload.books
         if (!payload.files.isNullOrEmpty()) {
             val imported = restoreEmbeddedFiles(payload, onProgress)
             val remapped = remapPayloadFiles(payload, imported, restoredSettings)
             booksToRestore = remapped.books
-            restoredSettings = remapped.settings
+            restoredSettings = remapped.settings?.copy(libraryFolderUri = restoreFolder)
         }
         onProgress(BackupProgress("Применение данных", null))
         repository.replaceAll(
@@ -602,6 +632,22 @@ class BackupManager @Inject constructor(
         if (restoredSettings != null) {
             settingsRepository.update { restoredSettings }
             settingsRepository.setLanguage(restoredSettings.language)
+        }
+        if (restoreFolder != null) {
+            val target = libraryStorage.treeUriFrom(restoreFolder)
+            if (target != null) {
+                onProgress(BackupProgress("Размещение файлов в папке библиотеки", 0.92f))
+                val move = libraryStorage.moveLibrary(target) { done, total, _ ->
+                    val fraction = if (total > 0) {
+                        0.92f + 0.07f * (done.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                    } else null
+                    onProgress(BackupProgress("Размещение файлов в папке библиотеки", fraction))
+                }
+                if (!move.success) {
+                    // Files are already restored into the private folder; keep the app consistent.
+                    settingsRepository.update { it.copy(libraryFolderUri = null) }
+                }
+            }
         }
         onProgress(BackupProgress("Готово", 1f))
         return BackupResult.Success(summary)
@@ -665,13 +711,16 @@ class BackupManager @Inject constructor(
     ): RemappedPayload {
         val booksDir = repository.booksDir()
         val coversDir = repository.coversDir()
-        val bookNames = importedKeys.filter { it.startsWith("files/books/") }.map { it.substringAfterLast('/') }.toSet()
         val coverNames = importedKeys.filter { it.startsWith("files/covers/") }.map { it.substringAfterLast('/') }.toSet()
         val books = payload.books.map { book ->
-            val fileName = File(book.filePath).name
+            val fileName = safeBookFileName(
+                book.fileName?.takeIf { it.isNotBlank() } ?: fileNameHint(book.filePath)
+            )
+            val restored = "files/books/$fileName" in importedKeys
             val cover = book.coverPath
             book.copy(
-                filePath = if (fileName in bookNames) File(booksDir, fileName).absolutePath else book.filePath,
+                filePath = if (restored) File(booksDir, fileName).absolutePath else book.filePath,
+                fileName = if (restored) fileName else book.fileName,
                 coverPath = cover?.let { c ->
                     val name = File(c).name
                     if (name in coverNames) File(coversDir, name).absolutePath else c

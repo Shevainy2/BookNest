@@ -708,4 +708,35 @@
     <string name="metadata_error_disabled_detail">the source is disabled.</string>
     <string name="metadata_error_no_query_detail">empty search query.</string>
     <string name="metadata_error_unknown_detail">could not complete the request.</string>
+    <string name="settings_storage_subtitle" formatted="false">Where to keep book files and how to move the library</string>
+    <string name="storage_title" formatted="false">Library folder</string>
+    <string name="storage_intro_title" formatted="false">Where to store books</string>
+    <string name="storage_intro_text" formatted="false">Book files can live in a folder you choose, for example on an SD card. BookNest moves them itself; covers, notes, reading progress and the database stay in protected app storage.</string>
+    <string name="storage_transfer_note" formatted="false">A move first copies the files and verifies their size. If copying fails, the library stays where it was. Do not rename or delete files in the selected folder manually.</string>
+    <string name="storage_current_title" formatted="false">Currently used</string>
+    <string name="storage_internal_name" formatted="false">App internal storage</string>
+    <string name="storage_internal_hint" formatted="false">Book files are kept in the private BookNest folder. Other apps cannot access it directly.</string>
+    <string name="storage_external_hint" formatted="false">Book files are kept in the folder you selected.</string>
+    <string name="storage_folder_fallback" formatted="false">Selected folder</string>
+    <string name="storage_folder_unavailable" formatted="false">The folder is not writable. Select it again or choose another location.</string>
+    <string name="storage_books_with_files" formatted="false">Books with files: %1$d · %2$s</string>
+    <string name="storage_choose_folder" formatted="false">Choose folder</string>
+    <string name="storage_choose_and_move" formatted="false">Choose folder and move</string>
+    <string name="storage_move_other" formatted="false">Move to another folder</string>
+    <string name="storage_choose_other_folder" formatted="false">Choose another folder</string>
+    <string name="storage_return_internal" formatted="false">Return to internal storage</string>
+    <string name="storage_confirm_title" formatted="false">Move the library?</string>
+    <string name="storage_confirm_empty_title" formatted="false">Change the library folder?</string>
+    <string name="storage_confirm_text" formatted="false">Files of %1$d books (%2$s) will be copied to the new location: %3$s. After verification the old copies will be deleted. Covers, notes and progress stay in place.</string>
+    <string name="storage_confirm_empty_text" formatted="false">New location for book files: %1$s. There are no books with files yet, so nothing needs to be moved.</string>
+    <string name="storage_confirm_move" formatted="false">Move</string>
+    <string name="storage_confirm_save" formatted="false">Save</string>
+    <string name="storage_moving_title" formatted="false">Moving library</string>
+    <string name="storage_progress" formatted="false">Copied %1$s of %2$s</string>
+    <string name="storage_move_done" formatted="false">Books moved: %1$d</string>
+    <string name="storage_move_done_skipped" formatted="false">Books moved: %1$d. Missing files: %2$d — those books stayed at the old location.</string>
+    <string name="storage_folder_changed" formatted="false">Library folder changed</string>
+    <string name="storage_cleanup_warning" formatted="false">Could not delete old copies: %1$d.</string>
+    <string name="storage_move_failed" formatted="false">Could not move the library. It stayed at the previous location.</string>
+    <string name="storage_permission_failed" formatted="false">Could not get persistent access to the selected folder.</string>
 </resources>

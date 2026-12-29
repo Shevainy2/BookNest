@@ -55,6 +55,12 @@ val BOOKNEST_MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+val BOOKNEST_MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `books` ADD COLUMN `fileName` TEXT")
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
@@ -63,7 +69,7 @@ object AppModule {
     fun provideDatabase(@ApplicationContext context: Context): BookNestDatabase =
         Room.databaseBuilder(context, BookNestDatabase::class.java, "booknest.db")
             .setJournalMode(androidx.room.RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-            .addMigrations(BOOKNEST_MIGRATION_1_2)
+            .addMigrations(BOOKNEST_MIGRATION_1_2, BOOKNEST_MIGRATION_2_3)
             .build()
 
     @Provides fun provideBookDao(db: BookNestDatabase): BookDao = db.bookDao()

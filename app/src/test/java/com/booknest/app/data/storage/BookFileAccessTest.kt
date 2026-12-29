@@ -1,9 +1,9 @@
-package com.booknest.app.share
+package com.booknest.app.data.storage
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class BookFileShareTest {
+class BookFileAccessTest {
     @Test
     fun `book file mime types are mapped by extension`() {
         assertEquals("application/zip", bookFileMimeType("book.fb2.zip"))
@@ -41,5 +41,12 @@ class BookFileShareTest {
     fun `share display name drops directories and has a fallback`() {
         assertEquals("book.fb2", sharedFileDisplayName("C:\\books\\book.fb2"))
         assertEquals("book", sharedFileDisplayName("   "))
+    }
+
+    @Test
+    fun `safe file name removes path and illegal characters`() {
+        assertEquals("Книга (1-2).fb2", safeBookFileName("папка/Книга (1-2).fb2"))
+        assertEquals("a_b_c_.txt", safeBookFileName("a:b*c?.txt"))
+        assertEquals("book.txt", safeBookFileName(" . "))
     }
 }

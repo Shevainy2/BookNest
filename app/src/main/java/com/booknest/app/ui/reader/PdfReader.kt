@@ -1,9 +1,9 @@
 package com.booknest.app.ui.reader
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
-import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -33,17 +33,18 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.booknest.app.R
 import com.booknest.app.data.local.ChapterEntity
+import com.booknest.app.data.storage.openBookFileDescriptor
 import com.booknest.app.domain.model.AppSettings
 import com.booknest.app.domain.model.ReaderAnchor
 import com.booknest.app.ui.components.PillTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 import kotlin.math.abs
 
 @Composable
@@ -100,11 +101,12 @@ fun PdfReaderBody(
 
 @Composable
 private fun ZoomablePdfPage(filePath: String, pageIndex: Int, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     var scale by remember(pageIndex) { mutableFloatStateOf(1f) }
     var offset by remember(pageIndex) { mutableStateOf(Offset.Zero) }
     var failed by remember(pageIndex) { mutableStateOf(false) }
     val bitmap by produceState<Bitmap?>(initialValue = null, key1 = filePath, key2 = pageIndex) {
-        val result = withContext(Dispatchers.IO) { renderPdfPage(filePath, pageIndex, 1440) }
+        val result = withContext(Dispatchers.IO) { renderPdfPage(context, filePath, pageIndex, 1440) }
         failed = result == null
         value = result
     }
@@ -158,11 +160,9 @@ private fun ZoomablePdfPage(filePath: String, pageIndex: Int, modifier: Modifier
     }
 }
 
-private fun renderPdfPage(filePath: String, pageIndex: Int, targetWidth: Int): Bitmap? {
-    val file = File(filePath)
-    if (!file.exists()) return null
+private fun renderPdfPage(context: Context, filePath: String, pageIndex: Int, targetWidth: Int): Bitmap? {
     return try {
-        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+        openBookFileDescriptor(context, filePath, "r")?.use { pfd ->
             PdfRenderer(pfd).use { renderer ->
                 if (pageIndex !in 0 until renderer.pageCount) return null
                 renderer.openPage(pageIndex).use { page ->
@@ -174,7 +174,7 @@ private fun renderPdfPage(filePath: String, pageIndex: Int, targetWidth: Int): B
                     bitmap
                 }
             }
-        }
+        } ?: return null
     } catch (_: Exception) {
         null
     }

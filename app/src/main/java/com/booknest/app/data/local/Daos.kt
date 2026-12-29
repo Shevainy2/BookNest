@@ -26,6 +26,10 @@ interface BookDao {
     @Query("SELECT * FROM books WHERE contentHash = :hash LIMIT 1")
     suspend fun findByHash(hash: String): BookEntity?
 
+    /** Storage-only update; all other book fields stay untouched during a folder move. */
+    @Query("UPDATE books SET filePath = :filePath, fileName = :fileName WHERE id = :id")
+    suspend fun updateFilePathAndName(id: String, filePath: String, fileName: String?)
+
     @Query("SELECT * FROM books")
     suspend fun getAll(): List<BookEntity>
 

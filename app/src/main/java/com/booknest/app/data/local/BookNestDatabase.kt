@@ -11,7 +11,7 @@ import androidx.room.RoomDatabase
         DiaryNoteEntity::class, DiaryQuoteEntity::class, ReadingProgressEntity::class,
         ReadingGoalEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class BookNestDatabase : RoomDatabase() {
