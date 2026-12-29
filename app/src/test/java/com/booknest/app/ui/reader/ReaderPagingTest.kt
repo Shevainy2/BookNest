@@ -8,6 +8,7 @@ import com.booknest.formats.BlockType
 import com.booknest.formats.ContentBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReaderPagingTest {
@@ -111,6 +112,42 @@ class ReaderPagingTest {
         )
         val titles = buildTocEntries(chapters).map { it.title }
         assertEquals(listOf("Глава 1", "Часть 2"), titles)
+    }
+
+    @Test fun `table of contents hides generated chapter names without source headings`() {
+        val generatedEnglish = ChapterEntity(
+            "toc-generated", 2, "Chapter 3",
+            JsonCodec.encodeBlocks(listOf(ContentBlock(BlockType.PARAGRAPH, "Текст без заголовка.")))
+        )
+        val generatedRussian = ChapterEntity(
+            "toc-generated", 3, "Глава 4",
+            JsonCodec.encodeBlocks(listOf(ContentBlock(BlockType.PARAGRAPH, "Текст без заголовка.")))
+        )
+        assertTrue(buildTocEntries(listOf(generatedEnglish)).isEmpty())
+        assertTrue(buildTocEntries(listOf(generatedRussian)).isEmpty())
+
+        val realEnglish = ChapterEntity(
+            "toc-real", 2, "Chapter 3",
+            JsonCodec.encodeBlocks(
+                listOf(
+                    ContentBlock(BlockType.HEADING1, "Chapter 3"),
+                    ContentBlock(BlockType.PARAGRAPH, "Текст главы.")
+                )
+            )
+        )
+        val realRussian = ChapterEntity(
+            "toc-real", 3, "Глава 4",
+            JsonCodec.encodeBlocks(
+                listOf(
+                    ContentBlock(BlockType.HEADING1, "Глава 4"),
+                    ContentBlock(BlockType.PARAGRAPH, "Текст главы.")
+                )
+            )
+        )
+        assertEquals(
+            listOf("Chapter 3", "Глава 4"),
+            buildTocEntries(listOf(realEnglish, realRussian)).filter { it.isChapter }.map { it.title }
+        )
     }
 
     private fun assertTickPositions(expected: List<Float>, ticks: List<ReaderProgressTick>) {

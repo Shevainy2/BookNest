@@ -138,7 +138,7 @@ fun TocSheet(
                 return@ModalBottomSheet
             }
             LazyColumn(Modifier.heightIn(max = 460.dp)) {
-                itemsIndexed(toc, key = { _, entry -> "${entry.chapterIndex}:${entry.blockIndex}:${entry.isChapter}" }) { index, entry ->
+                items(toc, key = { entry -> "${entry.chapterIndex}:${entry.blockIndex}:${entry.isChapter}" }) { entry ->
                     val active = entry.isChapter && entry.chapterIndex == currentChapter
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
@@ -147,11 +147,6 @@ fun TocSheet(
                             .padding(start = (12 + 22 * entry.level).dp, end = 12.dp, top = if (entry.isChapter) 12.dp else 8.dp, bottom = if (entry.isChapter) 12.dp else 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            if (entry.isChapter) (entry.chapterIndex + 1).toString() else "", style = MaterialTheme.typography.labelLarge,
-                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.width(32.dp)
-                        )
                         Text(
                             entry.title, style = if (entry.isChapter) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
                             fontWeight = if (active || (entry.isChapter && entry.chapterIndex == currentChapter)) FontWeight.Bold else FontWeight.Normal,

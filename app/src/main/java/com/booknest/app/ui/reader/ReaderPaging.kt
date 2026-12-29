@@ -178,6 +178,24 @@ private fun normalizeTocTitle(value: String): String =
 
 private fun isMeaningfulTocTitle(value: String): Boolean = value.any { it.isLetterOrDigit() }
 
+private val GENERATED_CHAPTER_TITLE = Regex("^(?:chapter|глава)\\s+\\d+$")
+
+/**
+ * Keeps legacy imports clean: untitled FB2 sections used to receive synthetic
+ * "Chapter N" titles, and file-less parser chapters could receive "Глава N". Such a title
+ * is hidden from the TOC only when the chapter has no matching heading in its content;
+ * a real chapter actually called "Chapter 3"/"Глава 3" stays visible.
+ */
+private fun hasGeneratedChapterTitle(chapter: ChapterEntity): Boolean {
+    val title = chapter.title.trim()
+    if (!GENERATED_CHAPTER_TITLE.matches(title.lowercase())) return false
+    val normalized = normalizeTocTitle(title)
+    return ReaderBlockCache.blocks(chapter).none { block ->
+        (block.type == BlockType.HEADING1 || block.type == BlockType.HEADING2 || block.type == BlockType.HEADING3) &&
+            normalizeTocTitle(block.text) == normalized
+    }
+}
+
 /** Subheadings that belong to [chapter]'s nested table of contents, in reading order. */
 internal fun chapterSubheadings(chapter: ChapterEntity): List<ChapterSubheading> {
     val blocks = ReaderBlockCache.blocks(chapter)
@@ -210,7 +228,7 @@ fun buildTocEntries(chapters: List<ChapterEntity>): List<TocEntry> {
     // at least one letter or digit.
     val result = mutableListOf<TocEntry>()
     for (chapter in chapters.sortedBy { it.chapterIndex }) {
-        if (isMeaningfulTocTitle(chapter.title)) {
+        if (isMeaningfulTocTitle(chapter.title) && !hasGeneratedChapterTitle(chapter)) {
             result += TocEntry(chapter.chapterIndex, 0, chapter.title, 0, true)
         }
         for (subheading in chapterSubheadings(chapter)) {
