@@ -513,8 +513,8 @@ cd E:\DEVELOP\BookNest
 
 | Файл | Размер | SHA-256 |
 |---|---:|---|
-| `BookNest-1.6.8-debug.apk` (GitHub Release v1.6.8) | 22 285 146 байт | `43b66da3b2a62219e1d072a943171b163507eef4568a5840d9990490cf1a60ee` |
-| `BookNest-1.6.8-release-debug-signed.apk` (GitHub Release v1.6.8) | 15 048 059 байт | `55977fd9c0b8a98d1d562c48abc956419d0eddc815c6b34216ccf26f92a15d28` |
+| `BookNest-1.6.9-debug.apk` (GitHub Release v1.6.9) | 22 285 638 байт | `ffa6fe39399886ea4a29c14069fdeb2869ef1085f9442fb320005747f6874f18` |
+| `BookNest-1.6.9-release-debug-signed.apk` (GitHub Release v1.6.9) | 15 048 403 байт | `d5c461fb4e384dae2ccf45f6a98027e528975160462b2f7f659b0367a8d45eb8` |
 
 Release-файл — **не** production-подпись: он собран для проверки release-ветки и подписан debug-ключом, так как `BOOKNEST_KEYSTORE_*` не заданы. Для публикации нужна собственная подпись (см. [RELEASE.md](RELEASE.md)).
 
