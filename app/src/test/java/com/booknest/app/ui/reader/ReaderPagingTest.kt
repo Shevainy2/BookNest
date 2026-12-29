@@ -1,8 +1,11 @@
 package com.booknest.app.ui.reader
 
 import androidx.compose.ui.unit.dp
+import com.booknest.app.data.JsonCodec
+import com.booknest.app.data.local.ChapterEntity
 import com.booknest.app.domain.model.ReaderAnchor
 import com.booknest.formats.BlockType
+import com.booknest.formats.ContentBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -90,5 +93,23 @@ class ReaderPagingTest {
         assertEquals(2, last.totalPages)
         assertEquals(1, last.anchor.chapterIndex)
         assertEquals(1, last.anchor.blockIndex)
+    }
+
+    @Test fun `table of contents skips decorative scene-break headings`() {
+        val blocks = listOf(
+            ContentBlock(BlockType.HEADING1, "Глава 1"),
+            ContentBlock(BlockType.PARAGRAPH, "Текст первой сцены."),
+            ContentBlock(BlockType.HEADING3, "* * *"),
+            ContentBlock(BlockType.PARAGRAPH, "Текст второй сцены."),
+            ContentBlock(BlockType.HEADING3, "***"),
+            ContentBlock(BlockType.HEADING3, "—"),
+            ContentBlock(BlockType.HEADING2, "Часть 2")
+        )
+        val chapters = listOf(
+            ChapterEntity("toc-book", 0, "Глава 1", JsonCodec.encodeBlocks(blocks)),
+            ChapterEntity("toc-book", 1, "***", JsonCodec.encodeBlocks(listOf(ContentBlock(BlockType.PARAGRAPH, "Финал."))))
+        )
+        val titles = buildTocEntries(chapters).map { it.title }
+        assertEquals(listOf("Глава 1", "Часть 2"), titles)
     }
 }

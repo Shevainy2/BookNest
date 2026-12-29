@@ -173,9 +173,15 @@ data class TocEntry(
  */
 fun buildTocEntries(chapters: List<ChapterEntity>): List<TocEntry> {
     fun normalizeTitle(value: String): String = value.trim().lowercase().replace(Regex("\\s+"), " ")
+    // Scene-break subtitles such as «* * *» or «—» are parsed as headings by FB2/EPUB and
+    // must not turn into pseudo-chapters in the table of contents. A real title contains
+    // at least one letter or digit.
+    fun isMeaningfulTitle(value: String): Boolean = value.any { it.isLetterOrDigit() }
     val result = mutableListOf<TocEntry>()
     for (chapter in chapters.sortedBy { it.chapterIndex }) {
-        result += TocEntry(chapter.chapterIndex, 0, chapter.title, 0, true)
+        if (isMeaningfulTitle(chapter.title)) {
+            result += TocEntry(chapter.chapterIndex, 0, chapter.title, 0, true)
+        }
         val blocks = ReaderBlockCache.blocks(chapter)
         val titleIndex = blocks.indexOfFirst { block ->
             (block.type == BlockType.HEADING1 || block.type == BlockType.HEADING2 || block.type == BlockType.HEADING3) &&
@@ -188,7 +194,7 @@ fun buildTocEntries(chapters: List<ChapterEntity>): List<TocEntry> {
             val block = blocks[index]
             if (block.type != BlockType.HEADING1 && block.type != BlockType.HEADING2 && block.type != BlockType.HEADING3) continue
             val text = block.text.trim()
-            if (text.isEmpty()) continue
+            if (text.isEmpty() || !isMeaningfulTitle(text)) continue
             val level = if (block.type == BlockType.HEADING3) 2 else 1
             result += TocEntry(chapter.chapterIndex, index, text, level, false)
         }
