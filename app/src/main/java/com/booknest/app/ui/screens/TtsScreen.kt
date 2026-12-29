@@ -101,6 +101,7 @@ import com.booknest.app.domain.model.resolvePageTheme
 import com.booknest.app.tts.TtsController
 import com.booknest.app.tts.TtsParagraph
 import com.booknest.app.tts.TtsService
+import com.booknest.app.tts.TtsText
 import com.booknest.app.tts.TtsUiState
 import com.booknest.app.ui.components.BookCoverImage
 import com.booknest.app.ui.components.EmptyState
@@ -169,7 +170,9 @@ fun TtsScreen(
                 val result = mutableListOf<TtsParagraph>()
                 chapters.forEach { chapter ->
                     ReaderBlockCache.blocks(chapter).forEachIndexed { index, block ->
-                        if (block.type != BlockType.IMAGE && block.type != BlockType.SEPARATOR && block.text.isNotBlank()) {
+                        if (block.type != BlockType.IMAGE && block.type != BlockType.SEPARATOR &&
+                            TtsText.hasSpeakableContent(block.text)
+                        ) {
                             result += TtsParagraph(chapter.chapterIndex, index, block.text.trim(), block.type)
                         }
                     }

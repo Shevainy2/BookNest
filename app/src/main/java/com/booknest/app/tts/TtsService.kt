@@ -431,6 +431,21 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
             stopPlayback()
             return
         }
+        // Only the engine receives the prepared text. The TTS list, reader and database keep
+        // the author's text (including the dots shown in the UI and used for the anchor).
+        val spokenText = TtsText.prepare(paragraph.text)
+        if (spokenText.isEmpty()) {
+            // Normally filtered out when the TTS list is built; this guard keeps older/other
+            // callers from getting stuck on a paragraph that can never produce an utterance.
+            if (currentIndex + 1 < currentParagraphs.size) {
+                currentIndex += 1
+                if (persistPosition) persistProgress(currentIndex)
+                speakCurrent(persistPosition = false)
+            } else {
+                stopPlayback()
+            }
+            return
+        }
         val audioManager = getSystemService(AudioManager::class.java)
         if (audioManager != null && audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) <= 0) {
             pauseWithError(getString(R.string.tts_volume_zero_error))
@@ -461,8 +476,8 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
             putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC)
             putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f)
         }
-        val result = engine.speak(paragraph.text, TextToSpeech.QUEUE_FLUSH, params, currentUtterance)
-        Log.d(TAG, "speak index=$currentIndex len=${paragraph.text.length} voice=${state.selectedVoice} result=$result utterance=$currentUtterance")
+        val result = engine.speak(spokenText, TextToSpeech.QUEUE_FLUSH, params, currentUtterance)
+        Log.d(TAG, "speak index=$currentIndex len=${paragraph.text.length} prepared=${spokenText.length} voice=${state.selectedVoice} result=$result utterance=$currentUtterance")
         if (result != TextToSpeech.SUCCESS) {
             pauseWithError(getString(R.string.tts_playback_error))
             return
