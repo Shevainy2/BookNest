@@ -6,7 +6,7 @@
     <string name="about_idea_title" formatted="false">Идея</string>
     <string name="about_limits_text" formatted="false">Google Drive и OneDrive реализованы только архитектурно и не настроены в этой сборке — синхронизация с ними не имитируется. Для PDF недоступны поиск, озвучивание и переформатирование текста. Сложные макеты и таблицы EPUB могут упрощаться до текста. Система может приостанавливать автоматическое озвучивание в фоне. Обход DRM не поддерживается.</string>
     <string name="about_limits_title" formatted="false">Ограничения</string>
-    <string name="about_privacy_text" formatted="false">Книги, заметки и статистика хранятся на устройстве. BookNest работает офлайн; GitHub используется только для проверки обновлений и загрузки APK.</string>
+    <string name="about_privacy_text" formatted="false">Книги, заметки и статистика хранятся на устройстве. BookNest работает офлайн; интернет используется для проверки обновлений, загрузки APK и — по вашему запросу — поиска информации о книге на публичных каталогах.</string>
     <string name="about_privacy_title" formatted="false">Приватность</string>
     <string name="about_thanks" formatted="false">Спасибо, что выбираете BookNest для своих книг.</string>
     <string name="about_title" formatted="false">О BookNest</string>
@@ -404,7 +404,7 @@
     <string name="settings_group_data" formatted="false">Данные</string>
     <string name="settings_group_language" formatted="false">Язык</string>
     <string name="settings_group_theme" formatted="false">Тема</string>
-    <string name="settings_privacy_note" formatted="false">Книги, заметки и настройки хранятся на устройстве. BookNest работает офлайн; GitHub используется только для проверки обновлений и загрузки APK.</string>
+    <string name="settings_privacy_note" formatted="false">Книги, заметки и настройки хранятся на устройстве. BookNest работает офлайн; интернет используется для обновлений и — по вашему запросу — поиска метаданных в публичных каталогах.</string>
     <string name="settings_reading_subtitle">%1$s · %2$d sp</string>
     <string name="settings_sync_subtitle" formatted="false">Ручная синхронизация через выбранную папку — без облака</string>
     <string name="settings_title" formatted="false">Настройки</string>
@@ -684,4 +684,52 @@
     <string name="tts_widget_idle" formatted="false">Озвучивание не запущено</string>
     <string name="tts_widget_page">Страница %1$d</string>
     <string name="tts_widget_progress">Прогресс чтения: %1$d%%</string>
+
+    <!-- Online book metadata search -->
+    <string name="metadata_online_action">Дополнить из интернета</string>
+    <string name="metadata_online_title">Поиск в интернете</string>
+    <string name="metadata_online_subtitle">Открытые каталоги — без входа в аккаунт</string>
+    <string name="metadata_query_hint">Название, автор, ISBN или ссылка…</string>
+    <string name="metadata_search_action">Найти</string>
+    <string name="metadata_sources">Источники</string>
+    <string name="metadata_public_note">Используются только открытые страницы Author.Today, Searchfloor, Litmir, Litnet, RoyalLib, Flibusta и Fantasy Worlds. Если сайт недоступен, книга и библиотека продолжают работать офлайн.</string>
+    <string name="metadata_searching">Ищем в публичных каталогах…</string>
+    <string name="metadata_results_count">Найдено карточек: %1$d. Нажмите на нужную, чтобы загрузить полную карточку и выбрать поля.</string>
+    <string name="metadata_no_results">Ничего подходящего не нашли</string>
+    <string name="metadata_no_results_hint">Проверьте запрос или попробуйте другое название. Карточку можно дополнить и вручную.</string>
+    <string name="metadata_find_title">Найдите книгу в каталогах</string>
+    <string name="metadata_find_hint">Введите название, автора, ISBN или вставьте прямую ссылку на книгу. Перед применением вы увидите, какие поля изменятся.</string>
+    <string name="metadata_errors_title">Не все источники ответили</string>
+    <string name="metadata_loading_details">Загружаем полную карточку…</string>
+    <string name="metadata_preview_title">Дополнить карточку?</string>
+    <string name="metadata_preview_hint">Отметьте поля, которые нужно взять из найденной карточки. Остальные данные, прогресс чтения и заметки не изменятся.</string>
+    <string name="metadata_preview_current">Сейчас</string>
+    <string name="metadata_preview_new">Из интернета</string>
+    <string name="metadata_preview_empty">Не заполнено</string>
+    <string name="metadata_preview_select_all">Выбрать всё</string>
+    <string name="metadata_preview_clear_all">Снять выбор</string>
+    <string name="metadata_preview_selected">Выбрано: %1$d из %2$d</string>
+    <string name="metadata_applied">Карточка обновлена</string>
+    <string name="metadata_applied_cover_failed">Текст обновлён, но обложку загрузить не удалось</string>
+    <string name="metadata_apply_failed">Не удалось обновить карточку</string>
+    <string name="metadata_field_isbn">ISBN</string>
+    <string name="metadata_field_cover">Обложка</string>
+    <string name="metadata_empty_query">Введите запрос.</string>
+    <string name="metadata_select_source">Выберите хотя бы один источник.</string>
+    <string name="metadata_no_new_fields">По этой карточке не найдено новых данных для добавления.</string>
+    <string name="metadata_book_not_found">Книга не найдена.</string>
+    <string name="metadata_nothing_selected">Выберите хотя бы одно поле.</string>
+    <string name="metadata_applying">Обновляем карточку…</string>
+    <string name="metadata_cover_failed">Не удалось загрузить обложку.</string>
+    <string name="metadata_details_partial">Не удалось загрузить полную страницу — показаны данные из результатов поиска.</string>
+    <string name="metadata_error_offline_detail">нет подключения к интернету или сайт недоступен.</string>
+    <string name="metadata_error_timeout_detail">сайт не ответил вовремя.</string>
+    <string name="metadata_error_restricted_detail">источник временно ограничил доступ (HTTP %1$s).</string>
+    <string name="metadata_error_http_detail">сервер вернул ошибку HTTP %1$s.</string>
+    <string name="metadata_error_not_found_detail">страница не найдена (HTTP 404).</string>
+    <string name="metadata_error_parse_detail">не удалось разобрать публичную страницу — возможно, сайт изменил разметку.</string>
+    <string name="metadata_error_unsupported_detail">поддерживаются ссылки Author.Today, Searchfloor, Litmir, Litnet, RoyalLib, Flibusta и Fantasy Worlds.</string>
+    <string name="metadata_error_disabled_detail">источник отключён.</string>
+    <string name="metadata_error_no_query_detail">пустой поисковый запрос.</string>
+    <string name="metadata_error_unknown_detail">не удалось выполнить запрос.</string>
 </resources>

@@ -6,7 +6,7 @@
     <string name="about_idea_title" formatted="false">Ідея</string>
     <string name="about_limits_text" formatted="false">Google Drive і OneDrive реалізовано лише архітектурно й не налаштовано в цій збірці — синхронізація з ними не імітується. Для PDF недоступні пошук, озвучування та переформатування тексту. Складні макети й таблиці EPUB можуть спрощуватися до тексту. Система може призупиняти автоматичне озвучування у фоні. Обхід DRM не підтримується.</string>
     <string name="about_limits_title" formatted="false">Обмеження</string>
-    <string name="about_privacy_text" formatted="false">Книги, нотатки й статистика зберігаються на пристрої. BookNest працює без інтернету й нічого не надсилає без вашої участі.</string>
+    <string name="about_privacy_text" formatted="false">Книги, нотатки й статистика зберігаються на пристрої. BookNest працює офлайн; інтернет використовується для перевірки оновлень, завантаження APK і — на ваш запит — пошуку інформації про книгу в публічних каталогах.</string>
     <string name="about_privacy_title" formatted="false">Приватність</string>
     <string name="about_thanks" formatted="false">Дякуємо, що обираєте BookNest для своїх книг.</string>
     <string name="about_title" formatted="false">Про BookNest</string>
@@ -391,7 +391,7 @@
     <string name="settings_group_data" formatted="false">Дані</string>
     <string name="settings_group_language" formatted="false">Мова</string>
     <string name="settings_group_theme" formatted="false">Тема</string>
-    <string name="settings_privacy_note" formatted="false">Книги, нотатки й налаштування зберігаються на пристрої. BookNest працює без інтернету й нічого не надсилає без вашої участі.</string>
+    <string name="settings_privacy_note" formatted="false">Книги, нотатки й налаштування зберігаються на пристрої. BookNest працює офлайн; інтернет використовується для оновлень і — на ваш запит — пошуку метаданих у публічних каталогах.</string>
     <string name="settings_reading_subtitle">%1$s · %2$d sp</string>
     <string name="settings_sync_subtitle" formatted="false">Ручна синхронізація через вибрану теку — без хмари</string>
     <string name="settings_title" formatted="false">Налаштування</string>
@@ -661,4 +661,52 @@
     <string name="attach_file_merged">Файл уже є в бібліотеці — запис щоденника об’єднано з книгою «%1$s»</string>
     <string name="attach_file_error">Не вдалося додати файл: %1$s</string>
     <string name="attach_file_duplicate">Не вдалося об’єднати: файл уже належить книзі «%1$s»</string>
+
+    <!-- Online book metadata search -->
+    <string name="metadata_online_action">Доповнити з інтернету</string>
+    <string name="metadata_online_title">Пошук в інтернеті</string>
+    <string name="metadata_online_subtitle">Відкриті каталоги — без входу в акаунт</string>
+    <string name="metadata_query_hint">Назва, автор, ISBN або посилання…</string>
+    <string name="metadata_search_action">Знайти</string>
+    <string name="metadata_sources">Джерела</string>
+    <string name="metadata_public_note">Використовуються лише відкриті сторінки Author.Today, Searchfloor, Litmir, Litnet, RoyalLib, Flibusta та Fantasy Worlds. Якщо сайт недоступний, книга й бібліотека працюють офлайн.</string>
+    <string name="metadata_searching">Шукаємо в публічних каталогах…</string>
+    <string name="metadata_results_count">Знайдено карток: %1$d. Натисніть потрібну, щоб завантажити повну картку й вибрати поля.</string>
+    <string name="metadata_no_results">Нічого відповідного не знайшли</string>
+    <string name="metadata_no_results_hint">Перевірте запит або спробуйте іншу назву. Картку можна доповнити й вручну.</string>
+    <string name="metadata_find_title">Знайдіть книгу в каталогах</string>
+    <string name="metadata_find_hint">Введіть назву, автора, ISBN або вставте пряме посилання на книгу. Перед застосуванням ви побачите, які поля зміняться.</string>
+    <string name="metadata_errors_title">Не всі джерела відповіли</string>
+    <string name="metadata_loading_details">Завантажуємо повну картку…</string>
+    <string name="metadata_preview_title">Доповнити картку?</string>
+    <string name="metadata_preview_hint">Позначте поля, які потрібно взяти зі знайденої картки. Інші дані, прогрес читання й нотатки не зміняться.</string>
+    <string name="metadata_preview_current">Зараз</string>
+    <string name="metadata_preview_new">З інтернету</string>
+    <string name="metadata_preview_empty">Не заповнено</string>
+    <string name="metadata_preview_select_all">Вибрати все</string>
+    <string name="metadata_preview_clear_all">Скасувати вибір</string>
+    <string name="metadata_preview_selected">Вибрано: %1$d з %2$d</string>
+    <string name="metadata_applied">Картку оновлено</string>
+    <string name="metadata_applied_cover_failed">Текст оновлено, але обкладинку завантажити не вдалося</string>
+    <string name="metadata_apply_failed">Не вдалося оновити картку</string>
+    <string name="metadata_field_isbn">ISBN</string>
+    <string name="metadata_field_cover">Обкладинка</string>
+    <string name="metadata_empty_query">Введіть запит.</string>
+    <string name="metadata_select_source">Виберіть хоча б одне джерело.</string>
+    <string name="metadata_no_new_fields">За цією карткою не знайдено нових даних для додавання.</string>
+    <string name="metadata_book_not_found">Книгу не знайдено.</string>
+    <string name="metadata_nothing_selected">Виберіть хоча б одне поле.</string>
+    <string name="metadata_applying">Оновлюємо картку…</string>
+    <string name="metadata_cover_failed">Не вдалося завантажити обкладинку.</string>
+    <string name="metadata_details_partial">Не вдалося завантажити повну сторінку — показано дані з результатів пошуку.</string>
+    <string name="metadata_error_offline_detail">немає підключення до інтернету або сайт недоступний.</string>
+    <string name="metadata_error_timeout_detail">сайт не відповів вчасно.</string>
+    <string name="metadata_error_restricted_detail">джерело тимчасово обмежило доступ (HTTP %1$s).</string>
+    <string name="metadata_error_http_detail">сервер повернув помилку HTTP %1$s.</string>
+    <string name="metadata_error_not_found_detail">сторінку не знайдено (HTTP 404).</string>
+    <string name="metadata_error_parse_detail">не вдалося розібрати публічну сторінку — можливо, сайт змінив розмітку.</string>
+    <string name="metadata_error_unsupported_detail">підтримуються посилання Author.Today, Searchfloor, Litmir, Litnet, RoyalLib, Flibusta та Fantasy Worlds.</string>
+    <string name="metadata_error_disabled_detail">джерело вимкнено.</string>
+    <string name="metadata_error_no_query_detail">порожній пошуковий запит.</string>
+    <string name="metadata_error_unknown_detail">не вдалося виконати запит.</string>
 </resources>

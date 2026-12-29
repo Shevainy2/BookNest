@@ -77,6 +77,7 @@ import com.booknest.app.ui.screens.DiaryNotesQuotesScreen
 import com.booknest.app.ui.screens.GroupDetailScreen
 import com.booknest.app.ui.screens.LibraryScreen
 import com.booknest.app.ui.screens.NotesScreen
+import com.booknest.app.ui.screens.OnlineMetadataScreen
 import com.booknest.app.ui.screens.OnboardingScreen
 import com.booknest.app.ui.screens.ReaderScreen
 import com.booknest.app.ui.screens.ReadingSettingsScreen
@@ -107,7 +108,8 @@ object Routes {
     const val STATS = "stats"
     const val SETTINGS = "settings"
     const val UPDATE_HISTORY = "updates/history"
-    const val BOOK = "book/{bookId}"
+const val BOOK = "book/{bookId}"
+const val BOOK_METADATA = "book/{bookId}/metadata"
     const val READER = "reader/{bookId}"
     const val TTS = "tts/{bookId}?chapter={chapter}&block={block}&char={char}"
     const val READING_SETTINGS = "reader_settings"
@@ -310,7 +312,21 @@ fun BookNestApp(
                         onOpenBook = { newId ->
                             navController.popBackStack()
                             navController.navigate("book/$newId")
+                        },
+                        onOpenMetadata = { bookId ->
+                            navController.navigate("book/${Uri.encode(bookId)}/metadata")
                         }
+                    )
+                }
+                composable(
+                    Routes.BOOK_METADATA,
+                    arguments = listOf(navArgument("bookId") { type = NavType.StringType })
+                ) { entry ->
+                    OnlineMetadataScreen(
+                        bookId = entry.arguments?.getString("bookId").orEmpty(),
+                        libraryVm = libraryVm,
+                        onBack = { navController.popBackStack() },
+                        onApplied = { navController.popBackStack() }
                     )
                 }
                 composable(Routes.READER, arguments = listOf(navArgument("bookId") { type = NavType.StringType })) { entry ->

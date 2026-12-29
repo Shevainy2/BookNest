@@ -6,7 +6,7 @@
     <string name="about_idea_title" formatted="false">The idea</string>
     <string name="about_limits_text" formatted="false">Google Drive and OneDrive are architectural providers only and aren’t configured in this build — no cloud sync is simulated. PDF has no search, narration or text reflow. Complex EPUB layouts and tables may be flattened to text. The system may pause automatic background narration. DRM circumvention is not supported.</string>
     <string name="about_limits_title" formatted="false">Limitations</string>
-    <string name="about_privacy_text" formatted="false">Books, notes and statistics stay on your device. BookNest works offline and sends nothing without your involvement.</string>
+    <string name="about_privacy_text" formatted="false">Books, notes and statistics stay on your device. BookNest works offline; the internet is used for update checks, APK downloads and — at your request — book metadata search on public catalogues.</string>
     <string name="about_privacy_title" formatted="false">Privacy</string>
     <string name="about_thanks" formatted="false">Thank you for choosing BookNest for your books.</string>
     <string name="about_title" formatted="false">About BookNest</string>
@@ -391,7 +391,7 @@
     <string name="settings_group_data" formatted="false">Data</string>
     <string name="settings_group_language" formatted="false">Language</string>
     <string name="settings_group_theme" formatted="false">Theme</string>
-    <string name="settings_privacy_note" formatted="false">Books, notes and settings stay on your device. BookNest works offline and sends nothing without your involvement.</string>
+    <string name="settings_privacy_note" formatted="false">Books, notes and settings stay on your device. BookNest works offline; the internet is used for updates and — at your request — metadata search on public catalogues.</string>
     <string name="settings_reading_subtitle">%1$s · %2$d sp</string>
     <string name="settings_sync_subtitle" formatted="false">Manual sync via a folder you choose — no cloud</string>
     <string name="settings_title" formatted="false">Settings</string>
@@ -657,4 +657,52 @@
     <string name="attach_file_merged">The file is already in the library — the diary record was merged into “%1$s”</string>
     <string name="attach_file_error">Could not attach the file: %1$s</string>
     <string name="attach_file_duplicate">Could not merge: the file already belongs to “%1$s”</string>
+
+    <!-- Online book metadata search -->
+    <string name="metadata_online_action">Find online</string>
+    <string name="metadata_online_title">Search online</string>
+    <string name="metadata_online_subtitle">Public catalogues — no account needed</string>
+    <string name="metadata_query_hint">Title, author, ISBN or link…</string>
+    <string name="metadata_search_action">Search</string>
+    <string name="metadata_sources">Sources</string>
+    <string name="metadata_public_note">Only public pages of Author.Today, Searchfloor, Litmir, Litnet, RoyalLib, Flibusta and Fantasy Worlds are used. If a site is unavailable, the book and library keep working offline.</string>
+    <string name="metadata_searching">Searching public catalogues…</string>
+    <string name="metadata_results_count">Found %1$d cards. Tap one to load the full card and choose fields.</string>
+    <string name="metadata_no_results">Nothing suitable found</string>
+    <string name="metadata_no_results_hint">Check the query or try another title. You can also fill in the card manually.</string>
+    <string name="metadata_find_title">Find the book in catalogues</string>
+    <string name="metadata_find_hint">Enter a title, author, ISBN or paste a direct book link. You will see which fields change before applying.</string>
+    <string name="metadata_errors_title">Some sources did not respond</string>
+    <string name="metadata_loading_details">Loading the full card…</string>
+    <string name="metadata_preview_title">Update the book card?</string>
+    <string name="metadata_preview_hint">Select the fields to take from the found card. Other data, reading progress and notes stay unchanged.</string>
+    <string name="metadata_preview_current">Now</string>
+    <string name="metadata_preview_new">From the internet</string>
+    <string name="metadata_preview_empty">Not filled</string>
+    <string name="metadata_preview_select_all">Select all</string>
+    <string name="metadata_preview_clear_all">Clear selection</string>
+    <string name="metadata_preview_selected">Selected: %1$d of %2$d</string>
+    <string name="metadata_applied">Book card updated</string>
+    <string name="metadata_applied_cover_failed">Text updated, but the cover could not be downloaded</string>
+    <string name="metadata_apply_failed">Could not update the book card</string>
+    <string name="metadata_field_isbn">ISBN</string>
+    <string name="metadata_field_cover">Cover</string>
+    <string name="metadata_empty_query">Enter a query.</string>
+    <string name="metadata_select_source">Select at least one source.</string>
+    <string name="metadata_no_new_fields">No new data was found for this card.</string>
+    <string name="metadata_book_not_found">Book not found.</string>
+    <string name="metadata_nothing_selected">Select at least one field.</string>
+    <string name="metadata_applying">Updating the book card…</string>
+    <string name="metadata_cover_failed">Could not download the cover.</string>
+    <string name="metadata_details_partial">Could not load the full page — showing search-result data.</string>
+    <string name="metadata_error_offline_detail">no internet connection or the site is unavailable.</string>
+    <string name="metadata_error_timeout_detail">the site did not respond in time.</string>
+    <string name="metadata_error_restricted_detail">the source temporarily restricted access (HTTP %1$s).</string>
+    <string name="metadata_error_http_detail">the server returned HTTP %1$s.</string>
+    <string name="metadata_error_not_found_detail">page not found (HTTP 404).</string>
+    <string name="metadata_error_parse_detail">could not parse the public page — the site may have changed its markup.</string>
+    <string name="metadata_error_unsupported_detail">supported links: Author.Today, Searchfloor, Litmir, Litnet, RoyalLib, Flibusta and Fantasy Worlds.</string>
+    <string name="metadata_error_disabled_detail">the source is disabled.</string>
+    <string name="metadata_error_no_query_detail">empty search query.</string>
+    <string name="metadata_error_unknown_detail">could not complete the request.</string>
 </resources>

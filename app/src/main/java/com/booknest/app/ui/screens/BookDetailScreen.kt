@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FolderSpecial
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
@@ -102,7 +103,8 @@ fun BookDetailScreen(
     onRead: (String) -> Unit,
     onOpenNotes: (String) -> Unit,
     importVm: ImportViewModel,
-    onOpenBook: (String) -> Unit = {}
+    onOpenBook: (String) -> Unit = {},
+    onOpenMetadata: (String) -> Unit = {}
 ) {
     val books by libraryVm.books.collectAsStateWithLifecycle()
     val shelves by libraryVm.shelves.collectAsStateWithLifecycle()
@@ -246,6 +248,17 @@ fun BookDetailScreen(
                         ) { libraryVm.setFavorite(book.id, !book.favorite) }
                         QuickAction(Icons.Rounded.FolderSpecial, stringResource(R.string.organize), false, Modifier.weight(1f)) { showOrganize = true }
                         QuickAction(Icons.Rounded.RateReview, stringResource(R.string.notes_with_count, noteCount), noteCount > 0, Modifier.weight(1f)) { onOpenNotes(book.id) }
+                    }
+                }
+                item("metadata") {
+                    OutlinedButton(
+                        onClick = { onOpenMetadata(book.id) },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(Icons.Rounded.Public, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.metadata_online_action))
                     }
                 }
                 item("status") {
