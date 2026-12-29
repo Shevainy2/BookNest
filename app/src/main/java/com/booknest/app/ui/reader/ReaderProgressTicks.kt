@@ -41,7 +41,13 @@ internal fun chapterSubheadingTickPositions(
  */
 internal fun buildReaderProgressTicks(
     chapterCount: Int,
-    subchapterPositions: List<Float>
+    subchapterPositions: List<Float>,
+    /**
+     * Positions in the reading order that start a chapter visible to the reader. Chapters
+     * whose title was synthesized for an untitled section are omitted here even though they
+     * still occupy a slice of the progress scale.
+     */
+    majorChapterPositions: Collection<Int> = (1 until chapterCount).toList()
 ): List<ReaderProgressTick> {
     if (chapterCount <= 0) return emptyList()
     val merged = sortedMapOf<Int, ReaderProgressTick>()
@@ -53,7 +59,8 @@ internal fun buildReaderProgressTicks(
             merged[key] = ReaderProgressTick(position, major)
         }
     }
-    for (index in 1 until chapterCount) {
+    for (index in majorChapterPositions) {
+        if (index <= 0 || index >= chapterCount) continue
         add(index.toFloat() / chapterCount, true)
     }
     subchapterPositions.forEach { add(it, false) }

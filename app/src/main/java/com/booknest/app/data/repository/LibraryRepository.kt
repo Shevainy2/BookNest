@@ -1,6 +1,7 @@
 package com.booknest.app.data.repository
 
 import android.content.Context
+import android.util.Log
 import androidx.room.withTransaction
 import com.booknest.app.data.JsonCodec
 import com.booknest.app.data.local.AnnotationEntity
@@ -48,6 +49,30 @@ class LibraryRepository @Inject constructor(
     private val diaryQuoteDao = database.diaryQuoteDao()
     private val progressDao = database.readingProgressDao()
     private val goalDao = database.readingGoalDao()
+
+    // Reopening a book should not wait for the same large chaptersJson rows to be read and
+    // decoded again. Keep the last few chapter lists in memory; every mutation below evicts
+    // the affected book so imports/restores/deletions are never served stale content.
+    private val chapterCacheLock = Any()
+    private val chapterCache = object : LinkedHashMap<String, List<ChapterEntity>>(4, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<ChapterEntity>>?): Boolean =
+            size > 4
+    }
+
+    private fun cachedChapters(bookId: String): List<ChapterEntity>? =
+        synchronized(chapterCacheLock) { chapterCache[bookId] }
+
+    private fun cacheChapters(bookId: String, chapters: List<ChapterEntity>) {
+        synchronized(chapterCacheLock) { chapterCache[bookId] = chapters }
+    }
+
+    private fun invalidateCachedChapters(bookId: String) {
+        synchronized(chapterCacheLock) { chapterCache.remove(bookId) }
+    }
+
+    private fun clearCachedChapters() {
+        synchronized(chapterCacheLock) { chapterCache.clear() }
+    }
 
     val books: Flow<List<BookEntity>> = bookDao.observeAll()
     val shelves: Flow<List<ShelfEntity>> = shelfDao.observeShelves()
@@ -110,7 +135,16 @@ class LibraryRepository @Inject constructor(
 
     suspend fun getBook(id: String): BookEntity? = bookDao.getById(id)
     suspend fun latestReadingProgress(bookId: String): ReadingProgressEntity? = progressDao.latestForBook(bookId)
-    suspend fun getChapters(bookId: String): List<ChapterEntity> = chapterDao.getChapters(bookId)
+    suspend fun getChapters(bookId: String): List<ChapterEntity> {
+        cachedChapters(bookId)?.let {
+            Log.d("BookNestPerf", "chapters $bookId: cache hit (${it.size})")
+            return it
+        }
+        val loaded = chapterDao.getChapters(bookId)
+        cacheChapters(bookId, loaded)
+        Log.d("BookNestPerf", "chapters $bookId: loaded from database (${loaded.size})")
+        return loaded
+    }
     suspend fun findDuplicate(hash: String): BookEntity? = bookDao.findByHash(hash)
     suspend fun getAllBooks(): List<BookEntity> = bookDao.getAll()
     suspend fun upsertBook(book: BookEntity) = bookDao.upsert(book.copy(updatedAt = System.currentTimeMillis()))
@@ -120,6 +154,7 @@ class LibraryRepository @Inject constructor(
             bookDao.upsert(book)
             chapterDao.insertAll(chapters)
         }
+        invalidateCachedChapters(book.id)
         autoAssignBuiltInShelves(book)
     }
 
@@ -240,6 +275,7 @@ class LibraryRepository @Inject constructor(
 
     suspend fun deleteBook(book: BookEntity, deleteManagedFiles: Boolean) {
         bookDao.delete(book)
+        invalidateCachedChapters(book.id)
         if (deleteManagedFiles) {
             libraryStorage.deleteManagedFile(book.filePath)
             book.coverPath?.let { runCatching { File(it).delete() } }
@@ -380,7 +416,10 @@ class LibraryRepository @Inject constructor(
     /** Removes diary-only books created by the ReaderDiary import; real BookNest files stay. */
     suspend fun deleteDiaryOnlyBooks(): Int {
         val books = bookDao.getAll().filter { it.id.startsWith("rd_") && it.filePath.isBlank() }
-        for (book in books) bookDao.deleteById(book.id)
+        for (book in books) {
+            bookDao.deleteById(book.id)
+            invalidateCachedChapters(book.id)
+        }
         return books.size
     }
 
@@ -394,6 +433,7 @@ class LibraryRepository @Inject constructor(
             chapterDao.deleteForBook(updatedBook.id)
             chapterDao.insertAll(chapters)
         }
+        invalidateCachedChapters(updatedBook.id)
     }
 
     /**
@@ -414,6 +454,7 @@ class LibraryRepository @Inject constructor(
             progressDao.reassignBook(sourceId, destinationId)
             bookDao.deleteById(sourceId)
         }
+        invalidateCachedChapters(sourceId)
         return true
     }
 
@@ -479,6 +520,7 @@ class LibraryRepository @Inject constructor(
             progressDao.insertAll(progressHistory)
             goalDao.insertAll(readingGoals)
         }
+        clearCachedChapters()
         ensureDefaults()
     }
 }

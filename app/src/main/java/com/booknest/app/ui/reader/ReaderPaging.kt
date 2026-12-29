@@ -196,6 +196,14 @@ private fun hasGeneratedChapterTitle(chapter: ChapterEntity): Boolean {
     }
 }
 
+/**
+ * Title that may be shown in reader chrome, search and progress. Untitled sections whose
+ * title was synthesized by the parser/importer are intentionally blank, just as they are
+ * hidden from the table of contents. The stored chapter title is not changed.
+ */
+internal fun readerChapterDisplayTitle(chapter: ChapterEntity): String =
+    if (isMeaningfulTocTitle(chapter.title) && !hasGeneratedChapterTitle(chapter)) chapter.title else ""
+
 /** Subheadings that belong to [chapter]'s nested table of contents, in reading order. */
 internal fun chapterSubheadings(chapter: ChapterEntity): List<ChapterSubheading> {
     val blocks = ReaderBlockCache.blocks(chapter)
@@ -228,8 +236,9 @@ fun buildTocEntries(chapters: List<ChapterEntity>): List<TocEntry> {
     // at least one letter or digit.
     val result = mutableListOf<TocEntry>()
     for (chapter in chapters.sortedBy { it.chapterIndex }) {
-        if (isMeaningfulTocTitle(chapter.title) && !hasGeneratedChapterTitle(chapter)) {
-            result += TocEntry(chapter.chapterIndex, 0, chapter.title, 0, true)
+        val chapterTitle = readerChapterDisplayTitle(chapter)
+        if (chapterTitle.isNotEmpty()) {
+            result += TocEntry(chapter.chapterIndex, 0, chapterTitle, 0, true)
         }
         for (subheading in chapterSubheadings(chapter)) {
             result += TocEntry(chapter.chapterIndex, subheading.blockIndex, subheading.title, subheading.level, false)
@@ -278,13 +287,14 @@ class ReaderPaginator(
         }
         for (chapter in chapters) {
             val blocks = ReaderBlockCache.blocks(chapter)
+            val chapterTitle = readerChapterDisplayTitle(chapter)
             var chapterPageCount = 0
             var current = mutableListOf<PageItem>()
             var remaining = heightPx.toFloat()
 
             suspend fun flush(force: Boolean = false) {
                 if (current.isNotEmpty() || force) {
-                    emitPage(ReaderPage(chapter.chapterIndex, chapter.title, current.toList()))
+                    emitPage(ReaderPage(chapter.chapterIndex, chapterTitle, current.toList()))
                     chapterPageCount++
                     current = mutableListOf()
                     remaining = heightPx.toFloat()
@@ -292,7 +302,7 @@ class ReaderPaginator(
             }
 
             if (blocks.isEmpty()) {
-                emitPage(ReaderPage(chapter.chapterIndex, chapter.title, emptyList()))
+                emitPage(ReaderPage(chapter.chapterIndex, chapterTitle, emptyList()))
                 continue
             }
 
@@ -410,7 +420,7 @@ class ReaderPaginator(
             // the final page. A chapter gets at least one page only when it produced none.
             if (current.isNotEmpty()) flush()
             else if (chapterPageCount == 0) {
-                emitPage(ReaderPage(chapter.chapterIndex, chapter.title, emptyList()))
+                emitPage(ReaderPage(chapter.chapterIndex, chapterTitle, emptyList()))
             }
         }
         if (chapters.isEmpty()) {

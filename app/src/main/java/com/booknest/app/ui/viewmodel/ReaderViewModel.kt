@@ -16,6 +16,7 @@ import com.booknest.app.domain.model.AppSettings
 import com.booknest.app.domain.model.ReaderAnchor
 import com.booknest.app.domain.model.STATUS_FINISHED
 import com.booknest.app.domain.model.STATUS_READING
+import com.booknest.app.ui.reader.readerChapterDisplayTitle
 import com.booknest.formats.BlockType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -164,7 +165,7 @@ class ReaderViewModel @Inject constructor(
                     if (index < 0) break
                     result += SearchHit(
                         chapterIndex = chapter.chapterIndex, blockIndex = blockIndex, charOffset = index,
-                        chapterTitle = chapter.title,
+                        chapterTitle = readerChapterDisplayTitle(chapter),
                         before = text.substring((index - 45).coerceAtLeast(0), index),
                         match = text.substring(index, index + needle.length),
                         after = text.substring(index + needle.length, (index + needle.length + 65).coerceAtMost(text.length))

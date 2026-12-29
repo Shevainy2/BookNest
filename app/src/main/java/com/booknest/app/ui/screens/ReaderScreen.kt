@@ -117,6 +117,7 @@ import com.booknest.app.ui.reader.PageItem
 import com.booknest.app.ui.reader.PagedReaderBody
 import com.booknest.app.ui.reader.PdfReaderBody
 import com.booknest.app.ui.reader.ReaderPage
+import com.booknest.app.ui.reader.ReaderPageCache
 import com.booknest.app.ui.reader.ReaderProgressTick
 import com.booknest.app.ui.reader.ReaderPaginator
 import com.booknest.app.ui.reader.LocalReaderTtsTapOverride
@@ -140,6 +141,8 @@ import com.booknest.app.ui.reader.findExactPageForAnchor
 import com.booknest.app.ui.reader.readerHyphenationLocale
 import com.booknest.app.ui.reader.readerLayoutSignature
 import com.booknest.app.ui.reader.readerFontFamily
+import com.booknest.app.ui.reader.readerChapterDisplayTitle
+import com.booknest.app.ui.reader.readerPageCacheKey
 import com.booknest.app.ui.theme.Gold
 import com.booknest.app.ui.viewmodel.ReaderViewModel
 import com.booknest.app.ui.viewmodel.SettingsViewModel
@@ -228,7 +231,7 @@ fun ReaderScreen(
         location = location.copy(
             pageIndex = 0, totalPages = 0, anchor = anchor,
             progress = if (orderedChapters.isEmpty()) 0f else position.toFloat() / orderedChapters.size,
-            chapterTitle = targetChapter.title, excerpt = ""
+            chapterTitle = readerChapterDisplayTitle(targetChapter), excerpt = ""
         )
     }
 
@@ -271,7 +274,8 @@ fun ReaderScreen(
                 totalPages = 0,
                 anchor = anchor,
                 progress = current.progress,
-                chapterTitle = ordered.firstOrNull { it.chapterIndex == startChapter }?.title.orEmpty(),
+                chapterTitle = ordered.firstOrNull { it.chapterIndex == startChapter }
+                    ?.let(::readerChapterDisplayTitle).orEmpty(),
                 excerpt = ""
             )
             locationInitialized = true
@@ -376,15 +380,23 @@ fun ReaderScreen(
     )
     val wholeCounts = pageCountTables[layoutSignature].orEmpty()
     val headingTicksForLayout = headingTickTables[layoutSignature].orEmpty()
+    val visibleChapterPositions = remember(orderedChapters) {
+        orderedChapters.mapIndexedNotNull { index, chapter ->
+            // The first chapter has no boundary tick (progress starts at 0); the others get
+            // a major tick only when their title is actually visible in the TOC/reader chrome.
+            if (index > 0 && readerChapterDisplayTitle(chapter).isNotEmpty()) index else null
+        }
+    }
     val progressTicks = remember(
-        orderedChapters.size, headingTicksForLayout, isPdf, pageCount
+        orderedChapters.size, visibleChapterPositions, headingTicksForLayout, isPdf, pageCount
     ) {
         if (isPdf) {
             buildPdfProgressTicks(pageCount.takeIf { it > 0 } ?: orderedChapters.size)
         } else {
             buildReaderProgressTicks(
                 chapterCount = orderedChapters.size,
-                subchapterPositions = headingTicksForLayout.values.flatten()
+                subchapterPositions = headingTicksForLayout.values.flatten(),
+                majorChapterPositions = visibleChapterPositions
             )
         }
     }
@@ -584,12 +596,28 @@ fun ReaderScreen(
                 }
                 val paginationKey = arrayOf<Any>(
                     chapter, settings.reader, settings.customFonts, family,
-                    contentWidth, contentHeight, imageDims
+                    contentWidth, contentHeight, imageDims, hyphenationLocale ?: ""
                 )
                 val paginationStartAnchor = remember(*paginationKey) { chapterInitialAnchor ?: location.anchor }
-                val pages = remember(*paginationKey) { mutableStateListOf<ReaderPage>() }
-                var paginationDone by remember(*paginationKey) { mutableStateOf(false) }
+                val pageCacheKey = remember(chapter, countLayoutSignature, imageDims, hyphenationLocale) {
+                    readerPageCacheKey(countLayoutSignature, chapter, imageDims, hyphenationLocale)
+                }
+                val cachedPages = remember(pageCacheKey) { ReaderPageCache.get(pageCacheKey) }
+                val pages = remember(*paginationKey) {
+                    mutableStateListOf<ReaderPage>().apply { cachedPages?.let { addAll(it) } }
+                }
+                var paginationDone by remember(*paginationKey) { mutableStateOf(cachedPages != null) }
                 LaunchedEffect(*paginationKey) {
+                    val cached = ReaderPageCache.get(pageCacheKey)
+                    if (cached != null) {
+                        pages.clear()
+                        pages.addAll(cached)
+                        chapterPageRanges = emptyMap()
+                        paginationDone = true
+                        ReaderPageCountStore.put(countLayoutSignature, chapter.chapterIndex, cached.size)
+                        Log.d("BookNestPerf", "chapter ${chapter.chapterIndex}: restored ${cached.size} pages from cache")
+                        return@LaunchedEffect
+                    }
                     pages.clear()
                     chapterPageRanges = emptyMap()
                     paginationDone = false
@@ -607,6 +635,7 @@ fun ReaderScreen(
                         }
                     }
                     ReaderPageCountStore.put(countLayoutSignature, chapter.chapterIndex, pages.size)
+                    ReaderPageCache.put(pageCacheKey, pages.toList())
                     paginationDone = true
                     Log.d("BookNestPerf", "chapter ${chapter.chapterIndex}: paginated ${pages.size} pages in ${SystemClock.uptimeMillis() - startedAt} ms")
                 }
@@ -626,13 +655,21 @@ fun ReaderScreen(
                     if (readingPosition < 0 || lastLoadedPosition < 0 || lastLoadedPosition > readingPosition) return@LaunchedEffect
                     val nextChapter = orderedChapters.getOrNull(lastLoadedPosition + 1) ?: return@LaunchedEffect
                     val nextDims = chapterImageDimensions(nextChapter, mediaDir)
+                    val nextCacheKey = readerPageCacheKey(countLayoutSignature, nextChapter, nextDims, hyphenationLocale)
                     val appended = mutableListOf<ReaderPage>()
-                    ReaderPaginator(measurer, density).paginate(
-                        chapters = listOf(nextChapter), settings = settings, family = family,
-                        textColor = textColor, widthPx = contentWidth, heightPx = contentHeight,
-                        images = nextDims, hyphenationLocale = hyphenationLocale
-                    ) { appended += it }
-                    Log.d("BookNestPerf", "prefetch chapter ${nextChapter.chapterIndex}: ${appended.size} pages")
+                    val cachedNext = ReaderPageCache.get(nextCacheKey)
+                    if (cachedNext != null) {
+                        appended.addAll(cachedNext)
+                        Log.d("BookNestPerf", "prefetch chapter ${nextChapter.chapterIndex}: ${appended.size} pages from cache")
+                    } else {
+                        ReaderPaginator(measurer, density).paginate(
+                            chapters = listOf(nextChapter), settings = settings, family = family,
+                            textColor = textColor, widthPx = contentWidth, heightPx = contentHeight,
+                            images = nextDims, hyphenationLocale = hyphenationLocale
+                        ) { appended += it }
+                        ReaderPageCache.put(nextCacheKey, appended)
+                        Log.d("BookNestPerf", "prefetch chapter ${nextChapter.chapterIndex}: ${appended.size} pages")
+                    }
                     if (appended.isNotEmpty()) {
                         ReaderPageCountStore.put(countLayoutSignature, nextChapter.chapterIndex, appended.size)
                         pages.addAll(appended)
@@ -654,12 +691,20 @@ fun ReaderScreen(
                     }
                     val previousChapter = orderedChapters.getOrNull(firstLoadedPosition - 1) ?: return@LaunchedEffect
                     val previousDims = chapterImageDimensions(previousChapter, mediaDir)
+                    val previousCacheKey = readerPageCacheKey(countLayoutSignature, previousChapter, previousDims, hyphenationLocale)
                     val prepended = mutableListOf<ReaderPage>()
-                    ReaderPaginator(measurer, density).paginate(
-                        chapters = listOf(previousChapter), settings = settings, family = family,
-                        textColor = textColor, widthPx = contentWidth, heightPx = contentHeight,
-                        images = previousDims, hyphenationLocale = hyphenationLocale
-                    ) { prepended += it }
+                    val cachedPrevious = ReaderPageCache.get(previousCacheKey)
+                    if (cachedPrevious != null) {
+                        prepended.addAll(cachedPrevious)
+                        Log.d("BookNestPerf", "prefetch previous chapter ${previousChapter.chapterIndex}: ${prepended.size} pages from cache")
+                    } else {
+                        ReaderPaginator(measurer, density).paginate(
+                            chapters = listOf(previousChapter), settings = settings, family = family,
+                            textColor = textColor, widthPx = contentWidth, heightPx = contentHeight,
+                            images = previousDims, hyphenationLocale = hyphenationLocale
+                        ) { prepended += it }
+                        ReaderPageCache.put(previousCacheKey, prepended)
+                    }
                     if (prepended.isNotEmpty()) {
                         Log.d("BookNestPerf", "prefetch previous chapter ${previousChapter.chapterIndex}: ${prepended.size} pages")
                         ReaderPageCountStore.put(countLayoutSignature, previousChapter.chapterIndex, prepended.size)

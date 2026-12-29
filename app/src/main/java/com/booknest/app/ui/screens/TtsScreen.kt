@@ -116,6 +116,7 @@ import com.booknest.app.ui.reader.ReaderPageCountStore
 import com.booknest.app.ui.reader.ReaderPaginator
 import com.booknest.app.ui.reader.ReaderViewport
 import com.booknest.app.ui.reader.JustifiedTextBlock
+import com.booknest.app.ui.reader.readerChapterDisplayTitle
 import com.booknest.app.ui.reader.readerHyphenationLocale
 import com.booknest.app.ui.reader.readerLayoutSignature
 import com.booknest.app.ui.reader.readerFontFamily
@@ -529,7 +530,9 @@ fun TtsScreen(
                 // Playback controls live at the bottom so they are reachable with one hand.
                 Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
                     val leftHanded = settings.ttsHandedness == "left"
-                    val chapterTitle = chapterForPages?.title ?: stringResource(R.string.tts_title)
+                    val chapterTitle = chapterForPages?.let(::readerChapterDisplayTitle)
+                        ?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.tts_title)
                     val pageText = if (displayPageForTts != null && displayTotalForTts != null) {
                         stringResource(R.string.reader_page_of, displayPageForTts, displayTotalForTts.coerceAtLeast(1))
                     } else {

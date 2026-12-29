@@ -148,6 +148,10 @@ class ReaderPagingTest {
             listOf("Chapter 3", "Глава 4"),
             buildTocEntries(listOf(realEnglish, realRussian)).filter { it.isChapter }.map { it.title }
         )
+        assertEquals("", readerChapterDisplayTitle(generatedEnglish))
+        assertEquals("", readerChapterDisplayTitle(generatedRussian))
+        assertEquals("Chapter 3", readerChapterDisplayTitle(realEnglish))
+        assertEquals("Глава 4", readerChapterDisplayTitle(realRussian))
     }
 
     private fun assertTickPositions(expected: List<Float>, ticks: List<ReaderProgressTick>) {
@@ -183,6 +187,16 @@ class ReaderPagingTest {
         )
         assertEquals(listOf(false, false), ticks.map { it.major })
         assertTickPositions(listOf(0.2f, 0.8f), ticks)
+    }
+
+    @Test fun `progress ticks omit generated chapter boundaries`() {
+        val ticks = buildReaderProgressTicks(
+            chapterCount = 3,
+            subchapterPositions = emptyList(),
+            majorChapterPositions = listOf(1)
+        )
+        assertEquals(listOf(true), ticks.map { it.major })
+        assertTickPositions(listOf(1f / 3f), ticks)
     }
 
     @Test fun `subchapter tick positions use the heading page inside its chapter`() {
