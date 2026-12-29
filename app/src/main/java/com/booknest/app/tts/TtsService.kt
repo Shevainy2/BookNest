@@ -71,6 +71,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
     private val queuedParagraphUtterances = mutableMapOf<Int, String>()
     private val validParagraphUtterances = mutableMapOf<String, Int>()
     private var lastQueuedParagraphIndex = -1
+    private var pendingTransition: Runnable? = null
     private var generation = 0
     private var pausedByFocus = false
     private var pendingVoice: String? = null
@@ -270,7 +271,10 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
                     } else {
                         currentIndex = next
                         persistProgressNow(next)
-                        speakCurrent(persistPosition = false)
+                        val delayMs = TtsController.state.value.paragraphPauseMs
+                            .coerceIn(0, MAX_PARAGRAPH_PAUSE_MS).toLong()
+                        if (delayMs > 0) scheduleSpeakCurrentAfter(delayMs)
+                        else speakCurrent(persistPosition = false)
                     }
                 }
             }
@@ -545,9 +549,25 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun clearQueuedParagraphs() {
+        cancelPendingTransition()
         queuedParagraphUtterances.clear()
         validParagraphUtterances.clear()
         lastQueuedParagraphIndex = -1
+    }
+
+    private fun cancelPendingTransition() {
+        pendingTransition?.let { mainHandler.removeCallbacks(it) }
+        pendingTransition = null
+    }
+
+    private fun scheduleSpeakCurrentAfter(delayMs: Long) {
+        cancelPendingTransition()
+        val runnable = Runnable {
+            pendingTransition = null
+            if (TtsController.state.value.isPlaying) speakCurrent(persistPosition = false)
+        }
+        pendingTransition = runnable
+        mainHandler.postDelayed(runnable, delayMs)
     }
 
     /**
@@ -568,6 +588,9 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
                 index++
                 continue
             }
+            // Very short trailing-off utterances are the ones some local voices drop when
+            // they are appended to a queue. Speak them separately with QUEUE_FLUSH instead.
+            if (TtsText.isSingleWordWithEllipsis(currentParagraphs[index].text)) break
             val text = TtsText.prepare(currentParagraphs[index].text)
             if (text.isEmpty()) {
                 index++

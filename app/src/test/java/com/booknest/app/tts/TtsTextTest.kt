@@ -56,8 +56,21 @@ class TtsTextTest {
         assertEquals("Интерлюдия,", TtsText.prepare("Интерлюдия"))
         assertEquals("«Буду»,", TtsText.prepare("«Буду»"))
         assertEquals("Стоп!", TtsText.prepare("Стоп!"))
-        assertEquals("Ладно…", TtsText.prepare("Ладно…"))
+        assertEquals("Ладно…,", TtsText.prepare("Ладно…"))
         assertEquals("Запрещается:", TtsText.prepare("Запрещается:"))
+    }
+
+    @Test
+    fun `single word trailing off fragments get a protective comma`() {
+        assertEquals("— Алле…,", TtsText.prepare("— Алле…"))
+        assertEquals("«Да…»,", TtsText.prepare("«Да…»"))
+        assertEquals("Алле...,", TtsText.prepare("Алле..."))
+        assertEquals("Он пришёл…", TtsText.prepare("Он пришёл…"))
+        assertEquals("Стоп!", TtsText.prepare("Стоп!"))
+        assertTrue(TtsText.isSingleWordWithEllipsis("— Алле…"))
+        assertTrue(TtsText.isSingleWordWithEllipsis("Алле..."))
+        assertFalse(TtsText.isSingleWordWithEllipsis("Он пришёл…"))
+        assertFalse(TtsText.isSingleWordWithEllipsis("Стоп!"))
     }
 
     @Test

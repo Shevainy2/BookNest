@@ -48,6 +48,21 @@ object TtsText {
     fun hasSpeakableContent(raw: String): Boolean = raw.any { it.isLetterOrDigit() }
 
     /**
+     * A one-word trailing-off fragment such as "— Алле…". Some voices drop these queued
+     * utterances, so the reader keeps them out of the lookahead queue and speaks them with a
+     * fresh request. The check runs on the original text (prepare adds a protective comma).
+     */
+    fun isSingleWordWithEllipsis(raw: String): Boolean {
+        val collapsed = collapseWhitespace(raw)
+        if (collapsed.isEmpty() || WORD_TOKEN.findAll(collapsed).count() != 1) return false
+        var last = collapsed.length - 1
+        while (last >= 0 && collapsed[last] in CLOSERS) last -= 1
+        if (last < 0) return false
+        return collapsed[last] == '…' ||
+            (collapsed[last] == '.' && last > 0 && collapsed[last - 1] == '.')
+    }
+
+    /**
      * @return text to pass to [android.speech.tts.TextToSpeech.speak], or an empty string when
      * the paragraph is decorative/empty and must be skipped.
      */
@@ -167,13 +182,18 @@ object TtsText {
     /**
      * A bare single word (or a single quoted word) is the most fragile input for TTS engines.
      * A comma is not an abbreviation marker, unlike a period, and gives the engine a complete
-     * phrase to synthesize. Existing terminal punctuation is never added to.
+     * phrase to synthesize. A single-word trailing-off fragment gets a comma after its
+     * ellipsis as an extra guard for engines that drop very short utterances.
      */
     private fun ensureTerminalPunctuation(text: String): String {
         if (WORD_TOKEN.findAll(text).count() != 1) return text
         var last = text.length - 1
         while (last >= 0 && text[last] in CLOSERS) last -= 1
-        if (last < 0 || text[last] in TERMINAL_PUNCTUATION) return text
+        if (last < 0) return text
+        val endsWithEllipsis = text[last] == '…' ||
+            (text[last] == '.' && last > 0 && text[last - 1] == '.')
+        if (endsWithEllipsis) return "$text,"
+        if (text[last] in TERMINAL_PUNCTUATION) return text
         return "$text,"
     }
 }
