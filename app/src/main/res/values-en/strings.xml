@@ -396,12 +396,15 @@
     <string name="settings_sync_subtitle" formatted="false">Manual sync via a folder you choose — no cloud</string>
     <string name="settings_title" formatted="false">Settings</string>
     <string name="share_book" formatted="false">Share book</string>
+    <string name="share_file" formatted="false">Share file</string>
+    <string name="share_file_failed" formatted="false">Couldn\'t share the file</string>
     <string name="share_line_author">Author: %1$s</string>
     <string name="share_line_progress">Progress: %1$d%%</string>
     <string name="share_line_rating">Rating: %1$d out of 5</string>
     <string name="share_line_signature" formatted="false">— Reading with BookNest</string>
     <string name="share_line_status">Status: %1$s</string>
     <string name="share_line_title">“%1$s”</string>
+    <string name="share_text" formatted="false">Share text</string>
     <string name="shelf_add_books" formatted="false">Add books</string>
     <string name="shelf_add_no_books" formatted="false">There are no books in your library yet — add some first.</string>
     <string name="shelf_classics" formatted="false">Classics</string>

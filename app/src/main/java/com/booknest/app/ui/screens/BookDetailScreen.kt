@@ -38,10 +38,13 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -81,6 +84,7 @@ import com.booknest.app.data.local.CollectionEntity
 import com.booknest.app.domain.model.STATUS_FINISHED
 import com.booknest.app.domain.model.STATUS_READING
 import com.booknest.app.domain.model.STATUS_WANT
+import com.booknest.app.share.shareBookFile
 import com.booknest.app.ui.components.BookCoverImage
 import com.booknest.app.ui.components.EmptyState
 import com.booknest.app.ui.components.NestCard
@@ -113,6 +117,7 @@ fun BookDetailScreen(
     val collectionBooks by libraryVm.collectionBooks.collectAsStateWithLifecycle()
     val annotations by libraryVm.allAnnotations.collectAsStateWithLifecycle()
     val book = books.firstOrNull { it.id == bookId }
+    val hasReadableFile = book?.hasReadableFile() == true
     val context = LocalContext.current
     val attachState by importVm.attachState.collectAsStateWithLifecycle()
     val attachLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -131,6 +136,7 @@ fun BookDetailScreen(
     var showEdit by remember { mutableStateOf(false) }
     var showOrganize by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
+    var shareExpanded by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -139,15 +145,42 @@ fun BookDetailScreen(
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
                 actions = {
                     if (book != null) {
-                        IconButton(onClick = {
-                            val text = buildShareText(context, book)
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, book.title)
-                                putExtra(Intent.EXTRA_TEXT, text)
+                        Box {
+                            IconButton(onClick = { shareExpanded = true }) {
+                                Icon(Icons.Rounded.Share, stringResource(R.string.share_book))
                             }
-                            context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_book)))
-                        }) { Icon(Icons.Rounded.Share, stringResource(R.string.share_book)) }
+                            DropdownMenu(
+                                expanded = shareExpanded,
+                                onDismissRequest = { shareExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.share_text)) },
+                                    leadingIcon = { Icon(Icons.Rounded.Share, null) },
+                                    onClick = {
+                                        shareExpanded = false
+                                        val text = buildShareText(context, book)
+                                        val intent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_SUBJECT, book.title)
+                                            putExtra(Intent.EXTRA_TEXT, text)
+                                        }
+                                        context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_book)))
+                                    }
+                                )
+                                if (hasReadableFile) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.share_file)) },
+                                        leadingIcon = { Icon(Icons.Rounded.UploadFile, null) },
+                                        onClick = {
+                                            shareExpanded = false
+                                            if (!shareBookFile(context, book)) {
+                                                Toast.makeText(context, R.string.share_file_failed, Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
                         IconButton(onClick = { showEdit = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit)) }
                     }
                 },
@@ -202,7 +235,6 @@ fun BookDetailScreen(
                     }
                 }
                 item("primary") {
-                    val hasReadableFile = book.hasReadableFile()
                     if (!hasReadableFile) {
                         Column(Modifier.fillMaxWidth()) {
                             Button(

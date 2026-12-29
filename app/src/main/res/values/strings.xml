@@ -409,12 +409,15 @@
     <string name="settings_sync_subtitle" formatted="false">Ручная синхронизация через выбранную папку — без облака</string>
     <string name="settings_title" formatted="false">Настройки</string>
     <string name="share_book" formatted="false">Поделиться книгой</string>
+    <string name="share_file" formatted="false">Поделиться файлом</string>
+    <string name="share_file_failed" formatted="false">Не удалось поделиться файлом</string>
     <string name="share_line_author">Автор: %1$s</string>
     <string name="share_line_progress">Прогресс: %1$d%%</string>
     <string name="share_line_rating">Оценка: %1$d из 5</string>
     <string name="share_line_signature" formatted="false">— Читаю в BookNest</string>
     <string name="share_line_status">Статус: %1$s</string>
     <string name="share_line_title">«%1$s»</string>
+    <string name="share_text" formatted="false">Поделиться текстом</string>
     <string name="shelf_add_books" formatted="false">Добавить книги</string>
     <string name="shelf_add_no_books" formatted="false">В библиотеке пока нет книг — сначала добавьте их.</string>
     <string name="shelf_classics" formatted="false">Классика</string>

@@ -396,12 +396,15 @@
     <string name="settings_sync_subtitle" formatted="false">Ручна синхронізація через вибрану теку — без хмари</string>
     <string name="settings_title" formatted="false">Налаштування</string>
     <string name="share_book" formatted="false">Поділитися книгою</string>
+    <string name="share_file" formatted="false">Поділитися файлом</string>
+    <string name="share_file_failed" formatted="false">Не вдалося поділитися файлом</string>
     <string name="share_line_author">Автор: %1$s</string>
     <string name="share_line_progress">Прогрес: %1$d%%</string>
     <string name="share_line_rating">Оцінка: %1$d із 5</string>
     <string name="share_line_signature" formatted="false">— Читаю в BookNest</string>
     <string name="share_line_status">Статус: %1$s</string>
     <string name="share_line_title">«%1$s»</string>
+    <string name="share_text" formatted="false">Поділитися текстом</string>
     <string name="shelf_add_books" formatted="false">Додати книги</string>
     <string name="shelf_add_no_books" formatted="false">У бібліотеці поки немає книг — спочатку додайте їх.</string>
     <string name="shelf_classics" formatted="false">Класика</string>
