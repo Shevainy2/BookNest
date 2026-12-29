@@ -143,6 +143,10 @@ import com.booknest.app.ui.reader.readerLayoutSignature
 import com.booknest.app.ui.reader.readerFontFamily
 import com.booknest.app.ui.reader.readerChapterDisplayTitle
 import com.booknest.app.ui.reader.readerPageCacheKey
+import com.booknest.app.ui.reader.readerProgressAtChapterStart
+import com.booknest.app.ui.reader.readerProgressChapters
+import com.booknest.app.ui.reader.readerProgressForPage
+import com.booknest.app.ui.reader.remapSubchapterTicksToProgressScale
 import com.booknest.app.ui.theme.Gold
 import com.booknest.app.ui.viewmodel.ReaderViewModel
 import com.booknest.app.ui.viewmodel.SettingsViewModel
@@ -227,10 +231,9 @@ fun ReaderScreen(
         pageCount = 0
         seekTarget = null
         sliderValue = null
-        val position = orderedChapters.indexOf(targetChapter).coerceAtLeast(0)
         location = location.copy(
             pageIndex = 0, totalPages = 0, anchor = anchor,
-            progress = if (orderedChapters.isEmpty()) 0f else position.toFloat() / orderedChapters.size,
+            progress = readerProgressAtChapterStart(orderedChapters, anchor.chapterIndex),
             chapterTitle = readerChapterDisplayTitle(targetChapter), excerpt = ""
         )
     }
@@ -240,7 +243,7 @@ fun ReaderScreen(
             seekTarget = ReaderSeek(anchor = anchor)
             return
         }
-        val targetChapter = chapters.firstOrNull { it.chapterIndex == anchor.chapterIndex } ?: return
+        if (chapters.none { it.chapterIndex == anchor.chapterIndex }) return
         val range = chapterPageRanges[anchor.chapterIndex]
         if (range != null) {
             seekTarget = if (anchor.blockIndex == Int.MAX_VALUE) {
@@ -380,23 +383,19 @@ fun ReaderScreen(
     )
     val wholeCounts = pageCountTables[layoutSignature].orEmpty()
     val headingTicksForLayout = headingTickTables[layoutSignature].orEmpty()
-    val visibleChapterPositions = remember(orderedChapters) {
-        orderedChapters.mapIndexedNotNull { index, chapter ->
-            // The first chapter has no boundary tick (progress starts at 0); the others get
-            // a major tick only when their title is actually visible in the TOC/reader chrome.
-            if (index > 0 && readerChapterDisplayTitle(chapter).isNotEmpty()) index else null
-        }
+    val progressChapters = remember(orderedChapters) { readerProgressChapters(orderedChapters) }
+    val progressSubchapterPositions = remember(orderedChapters, headingTicksForLayout) {
+        remapSubchapterTicksToProgressScale(orderedChapters, headingTicksForLayout)
     }
     val progressTicks = remember(
-        orderedChapters.size, visibleChapterPositions, headingTicksForLayout, isPdf, pageCount
+        progressChapters.size, progressSubchapterPositions, isPdf, pageCount
     ) {
         if (isPdf) {
             buildPdfProgressTicks(pageCount.takeIf { it > 0 } ?: orderedChapters.size)
         } else {
             buildReaderProgressTicks(
-                chapterCount = orderedChapters.size,
-                subchapterPositions = headingTicksForLayout.values.flatten(),
-                majorChapterPositions = visibleChapterPositions
+                chapterCount = progressChapters.size,
+                subchapterPositions = progressSubchapterPositions
             )
         }
     }
@@ -417,6 +416,36 @@ fun ReaderScreen(
     }
     val pageNumberForDisplay = if (wholePageNumber != null && wholePageTotal != null && wholePageTotal > 0) wholePageNumber else null
     val pageTotalForDisplay = if (wholePageNumber != null && wholePageTotal != null && wholePageTotal > 0) wholePageTotal else null
+
+    // Pagination and the background page counter finish after the first onLocation. Recompute
+    // the current progress once the full chapter count arrives, so a cold open does not stay
+    // at a partial chapter fraction or at the chapter start for a one-page chapter.
+    LaunchedEffect(
+        wholeCounts, location.anchor, location.pageIndex, location.totalPages,
+        orderedChapters, isPdf, locationInitialized
+    ) {
+        if (isPdf || !locationInitialized || location.totalPages <= 0) return@LaunchedEffect
+        val chapterTotal = wholeCounts[location.anchor.chapterIndex] ?: return@LaunchedEffect
+        val recomputed = readerProgressForPage(
+            chapters = orderedChapters,
+            chapterIndex = location.anchor.chapterIndex,
+            pageIndex = location.pageIndex,
+            totalPages = chapterTotal
+        )
+        if (abs(recomputed - location.progress) < 0.0001f) return@LaunchedEffect
+        val chapterPosition = orderedChapters.indexOfFirst { it.chapterIndex == location.anchor.chapterIndex }
+        val beforeKnown = chapterPosition >= 0 &&
+            orderedChapters.take(chapterPosition).all { wholeCounts[it.chapterIndex] != null }
+        val pageNumber = if (beforeKnown) {
+            orderedChapters.take(chapterPosition).sumOf { wholeCounts[it.chapterIndex] ?: 0 } +
+                location.pageIndex + 1
+        } else null
+        val totalPages = if (allCountsKnown) {
+            orderedChapters.sumOf { wholeCounts[it.chapterIndex] ?: 0 }
+        } else null
+        location = location.copy(progress = recomputed)
+        readerVm.savePosition(location.anchor, recomputed, pageNumber, totalPages)
+    }
 
     SideEffect {
         val window = (view.context as? Activity)?.window
@@ -441,13 +470,18 @@ fun ReaderScreen(
     fun onLocation(newLocation: ReaderLocation) {
         if (newLocation.totalPages <= 0) return
         val adjusted = if (isPdf) newLocation else {
-            val chapterPosition = orderedChapters.indexOfFirst { it.chapterIndex == newLocation.anchor.chapterIndex }
-                .let { if (it >= 0) it else currentChapterIndex }.coerceAtLeast(0)
-            val chapterPages = newLocation.totalPages.coerceAtLeast(1)
-            val withinChapter = if (chapterPages <= 1) 1f else newLocation.pageIndex.toFloat() / (chapterPages - 1)
-            val totalChapters = orderedChapters.size.coerceAtLeast(1)
-            val wholeBookProgress = ((chapterPosition + withinChapter) / totalChapters).coerceIn(0f, 1f)
-            newLocation.copy(progress = wholeBookProgress)
+            // Use the fully counted chapter length, not the number of pages emitted so far
+            // by the streaming paginator. Until that count is known (0), the progress stays
+            // at the chapter start and is refreshed when the background count arrives.
+            val countedPages = wholeCounts[newLocation.anchor.chapterIndex] ?: 0
+            newLocation.copy(
+                progress = readerProgressForPage(
+                    chapters = orderedChapters,
+                    chapterIndex = newLocation.anchor.chapterIndex,
+                    pageIndex = newLocation.pageIndex,
+                    totalPages = countedPages
+                )
+            )
         }
         location = adjusted
         pageCount = adjusted.totalPages
@@ -500,9 +534,11 @@ fun ReaderScreen(
                 val last = orderedChapters.last()
                 seekToAnchor(ReaderAnchor(last.chapterIndex, Int.MAX_VALUE, Int.MAX_VALUE))
             } else {
-                val scaled = current.coerceIn(0f, 1f) * orderedChapters.size
-                val chapterPosition = scaled.toInt().coerceIn(0, orderedChapters.lastIndex)
-                val targetChapter = orderedChapters[chapterPosition]
+                val scaleChapters = readerProgressChapters(orderedChapters)
+                if (scaleChapters.isEmpty()) return
+                val scaled = current.coerceIn(0f, 1f) * scaleChapters.size
+                val chapterPosition = scaled.toInt().coerceIn(0, scaleChapters.lastIndex)
+                val targetChapter = scaleChapters[chapterPosition]
                 if (targetChapter.chapterIndex == currentChapterIndex) {
                     val fractionWithin = (scaled - chapterPosition).coerceIn(0f, 1f)
                     val targetPage = (fractionWithin * (pageCount - 1).coerceAtLeast(0))

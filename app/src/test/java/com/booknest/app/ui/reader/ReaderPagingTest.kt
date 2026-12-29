@@ -199,6 +199,79 @@ class ReaderPagingTest {
         assertTickPositions(listOf(1f / 3f), ticks)
     }
 
+    @Test fun `progress scale gives hidden chapter no segment of its own`() {
+        val first = ChapterEntity(
+            "progress-book", 0, "Первая глава",
+            JsonCodec.encodeBlocks(listOf(ContentBlock(BlockType.PARAGRAPH, "Первая глава.")))
+        )
+        val second = ChapterEntity(
+            "progress-book", 1, "Вторая глава",
+            JsonCodec.encodeBlocks(listOf(ContentBlock(BlockType.PARAGRAPH, "Вторая глава.")))
+        )
+        val hidden = ChapterEntity(
+            "progress-book", 2, "Chapter 3",
+            JsonCodec.encodeBlocks(listOf(ContentBlock(BlockType.PARAGRAPH, "Короткий хвост.")))
+        )
+        val chapters = listOf(first, second, hidden)
+
+        assertEquals(listOf(0, 1), readerProgressChapters(chapters).map { it.chapterIndex })
+        assertEquals(0f, readerProgressForPage(chapters, 0, 0, 101), 0.0001f)
+        assertEquals(0.25f, readerProgressForPage(chapters, 0, 50, 101), 0.0001f)
+        assertEquals(0.5f, readerProgressForPage(chapters, 0, 100, 101), 0.0001f)
+        assertEquals(0.5f, readerProgressForPage(chapters, 1, 0, 101), 0.0001f)
+        assertEquals(1f, readerProgressForPage(chapters, 1, 100, 101), 0.0001f)
+        // While the chapter is still being paginated its full page count is unknown (0):
+        // progress must stay at the start of the chapter instead of jumping to its end.
+        assertEquals(0.5f, readerProgressForPage(chapters, 1, 0, 0), 0.0001f)
+        assertEquals(0.5f, readerProgressForPage(chapters, 1, 40, 0), 0.0001f)
+        assertEquals(1f, readerProgressForPage(chapters, 2, 0, 2), 0.0001f)
+        assertEquals(1f, readerProgressForPage(chapters, 2, 1, 2), 0.0001f)
+        assertEquals(0.5f, readerProgressAtChapterStart(chapters, 1), 0.0001f)
+        assertEquals(1f, readerProgressAtChapterStart(chapters, 2), 0.0001f)
+    }
+
+    @Test fun `progress scale keeps a middle hidden chapter on the previous boundary`() {
+        val first = ChapterEntity(
+            "progress-middle", 0, "Первая глава",
+            JsonCodec.encodeBlocks(listOf(ContentBlock(BlockType.PARAGRAPH, "Первая.")))
+        )
+        val hidden = ChapterEntity(
+            "progress-middle", 1, "Глава 2",
+            JsonCodec.encodeBlocks(listOf(ContentBlock(BlockType.PARAGRAPH, "Без заголовка.")))
+        )
+        val last = ChapterEntity(
+            "progress-middle", 2, "Финал",
+            JsonCodec.encodeBlocks(listOf(ContentBlock(BlockType.PARAGRAPH, "Последняя.")))
+        )
+        val chapters = listOf(first, hidden, last)
+
+        assertEquals(0.5f, readerProgressForPage(chapters, 1, 0, 3), 0.0001f)
+        assertEquals(0.5f, readerProgressForPage(chapters, 1, 2, 3), 0.0001f)
+        assertEquals(0.5f, readerProgressForPage(chapters, 2, 0, 3), 0.0001f)
+        assertEquals(1f, readerProgressForPage(chapters, 2, 2, 3), 0.0001f)
+    }
+
+    @Test fun `subchapter ticks are remapped to the visible chapter scale`() {
+        val visibleFirst = ChapterEntity(
+            "remap", 0, "Первая глава",
+            JsonCodec.encodeBlocks(listOf(ContentBlock(BlockType.PARAGRAPH, "Текст.")))
+        )
+        val visibleSecond = visibleFirst.copy(chapterIndex = 1, title = "Вторая глава")
+        val hidden = visibleFirst.copy(chapterIndex = 2, title = "Chapter 3")
+        val stored = mapOf(
+            0 to listOf(0.1f),
+            1 to listOf(0.5f),
+            2 to listOf(0.8f)
+        )
+        val mapped = remapSubchapterTicksToProgressScale(listOf(visibleFirst, visibleSecond, hidden), stored)
+        assertTickPositions(listOf(0.15f, 0.75f), mapped.map { ReaderProgressTick(it, false) })
+        val allVisible = remapSubchapterTicksToProgressScale(
+            listOf(visibleFirst, visibleSecond, hidden.copy(title = "Финал")),
+            mapOf(0 to listOf(0.1f), 1 to listOf(0.5f))
+        )
+        assertTickPositions(listOf(0.1f, 0.5f), allVisible.map { ReaderProgressTick(it, false) })
+    }
+
     @Test fun `subchapter tick positions use the heading page inside its chapter`() {
         val positions = chapterSubheadingTickPositions(
             chapterPosition = 1,
