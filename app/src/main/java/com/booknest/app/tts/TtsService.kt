@@ -70,8 +70,11 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
     /** Paragraphs already queued after the current one, in reading order. */
     private val queuedParagraphUtterances = mutableMapOf<Int, String>()
     private val validParagraphUtterances = mutableMapOf<String, Int>()
+    private val utteranceStartTimes = mutableMapOf<String, Long>()
     private var lastQueuedParagraphIndex = -1
     private var pendingTransition: Runnable? = null
+    private var shortRetryIndex = -1
+    private var shortRetryCount = 0
     private var generation = 0
     private var pausedByFocus = false
     private var pendingVoice: String? = null
@@ -202,11 +205,13 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         val engine = tts ?: return
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
+                val startedAt = System.currentTimeMillis()
                 mainHandler.post {
                     val index = utteranceId?.let { validParagraphUtterances[it] } ?: return@post
                     if (index !in currentParagraphs.indices) return@post
                     currentIndex = index
                     currentUtterance = utteranceId
+                    utteranceStartTimes[utteranceId] = startedAt
                     queuedParagraphUtterances.remove(index)
                     val paragraph = currentParagraphs[index]
                     Log.d(TAG, "onStart $utteranceId index=$index voice=${TtsController.state.value.selectedVoice}")
@@ -225,13 +230,32 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
             }
 
             override fun onDone(utteranceId: String?) {
+                val doneAt = System.currentTimeMillis()
                 mainHandler.post {
                     if (utteranceId == null || utteranceId != currentUtterance ||
                         !TtsController.state.value.isPlaying
                     ) return@post
                     val index = validParagraphUtterances.remove(utteranceId) ?: return@post
                     cancelStallWatchdog()
-                    Log.d(TAG, "onDone $utteranceId index=$index")
+                    val playedMs = utteranceStartTimes.remove(utteranceId)
+                        ?.let { doneAt - it } ?: Long.MAX_VALUE
+                    Log.d(TAG, "onDone $utteranceId index=$index playedMs=$playedMs")
+                    // Some voice packs report onStart and then onDone almost immediately for a
+                    // very short first utterance, without producing audible speech. Retrying the
+                    // same short fragment after a tiny pause restores it.
+                    if (playedMs in 0 until SHORT_COMPLETION_THRESHOLD_MS &&
+                        shortRetryIndex == index &&
+                        shortRetryCount < MAX_SHORT_COMPLETION_RETRIES &&
+                        TtsText.isSingleWordWithEllipsis(currentParagraphs.getOrNull(index)?.text.orEmpty())
+                    ) {
+                        shortRetryCount++
+                        Log.d(TAG, "short completion index=$index playedMs=$playedMs retry=$shortRetryCount")
+                        tts?.stop()
+                        clearQueuedParagraphs()
+                        scheduleSpeakCurrentAfter(SHORT_COMPLETION_RETRY_DELAY_MS)
+                        return@post
+                    }
+                    shortRetryCount = 0
                     val next = index + 1
                     if (next >= currentParagraphs.size) {
                         persistProgressNow(index, progressOverride = 1f)
@@ -484,6 +508,10 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
             stopPlayback()
             return
         }
+        if (persistPosition || shortRetryIndex != currentIndex) {
+            shortRetryIndex = currentIndex
+            shortRetryCount = 0
+        }
         // Only the engine receives the prepared text. The TTS list, reader and database keep
         // the author's text (including the dots shown in the UI and used for the anchor).
         val spokenText = TtsText.prepare(paragraph.text)
@@ -552,6 +580,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         cancelPendingTransition()
         queuedParagraphUtterances.clear()
         validParagraphUtterances.clear()
+        utteranceStartTimes.clear()
         lastQueuedParagraphIndex = -1
     }
 
@@ -1147,6 +1176,9 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         const val ACTION_SLEEP = "com.booknest.app.tts.SLEEP"
         const val MAX_PARAGRAPH_PAUSE_MS = 1_500
         private const val LOOKAHEAD_PARAGRAPHS = 2
+        private const val SHORT_COMPLETION_THRESHOLD_MS = 80L
+        private const val MAX_SHORT_COMPLETION_RETRIES = 2
+        private const val SHORT_COMPLETION_RETRY_DELAY_MS = 100L
         private const val EXTRA_SPEED = "speed"
         private const val EXTRA_PITCH = "pitch"
         private const val EXTRA_INDEX = "index"

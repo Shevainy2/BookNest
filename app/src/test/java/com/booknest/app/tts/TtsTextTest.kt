@@ -74,6 +74,12 @@ class TtsTextTest {
     }
 
     @Test
+    fun `non breaking space from fb2 dialogue is normalised`() {
+        assertEquals("— Алле…,", TtsText.prepare("—\u00A0Алле…"))
+        assertTrue(TtsText.isSingleWordWithEllipsis("—\u00A0Алле…"))
+    }
+
+    @Test
     fun `paragraphs without letters or digits are not speakable`() {
         listOf("…", "...", ". . .", "***", "—", "«:(»", " \n\t ").forEach { raw ->
             assertEquals(raw, "", TtsText.prepare(raw))
