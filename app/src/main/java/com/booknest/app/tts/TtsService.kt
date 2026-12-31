@@ -67,11 +67,8 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
     private var foregroundStarted = false
     private var currentIndex = 0
     private var currentUtterance = ""
-    /** Paragraphs already queued after the current one, in reading order. */
-    private val queuedParagraphUtterances = mutableMapOf<Int, String>()
     private val validParagraphUtterances = mutableMapOf<String, Int>()
     private val utteranceStartTimes = mutableMapOf<String, Long>()
-    private var lastQueuedParagraphIndex = -1
     private var pendingTransition: Runnable? = null
     private var shortRetryIndex = -1
     private var shortRetryCount = 0
@@ -212,7 +209,6 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
                     currentIndex = index
                     currentUtterance = utteranceId
                     utteranceStartTimes[utteranceId] = startedAt
-                    queuedParagraphUtterances.remove(index)
                     val paragraph = currentParagraphs[index]
                     Log.d(TAG, "onStart $utteranceId index=$index voice=${TtsController.state.value.selectedVoice}")
                     TtsController.set {
@@ -225,7 +221,6 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
                     }
                     updateNotification()
                     scheduleStallWatchdog(utteranceId, index)
-                    queueLookahead()
                 }
             }
 
@@ -251,7 +246,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
                         shortRetryCount++
                         Log.d(TAG, "short completion index=$index playedMs=$playedMs retry=$shortRetryCount")
                         tts?.stop()
-                        clearQueuedParagraphs()
+                        clearUtteranceTracking()
                         scheduleSpeakCurrentAfter(SHORT_COMPLETION_RETRY_DELAY_MS)
                         return@post
                     }
@@ -269,37 +264,14 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
                         updateNotification()
                         return@post
                     }
-                    val queuedId = queuedParagraphUtterances.remove(next)
-                    if (queuedId != null) {
-                        // The next paragraph (and an optional silent pause before it) was queued
-                        // while this one was playing. Promote it now; its onStart will update the
-                        // visible paragraph. No second speak() means no synthesis round-trip.
-                        currentIndex = next
-                        currentUtterance = queuedId
-                        val paragraph = currentParagraphs[next]
-                        TtsController.set {
-                            it.copy(
-                                paragraphIndex = next,
-                                chapterIndex = paragraph.chapterIndex,
-                                blockIndex = paragraph.blockIndex,
-                                isPreparing = true, error = null
-                            )
-                        }
-                        // Commit the completed paragraph before the next one starts. This write
-                        // is synchronous so a crash right after a paragraph cannot roll the
-                        // reading position back to the paragraph's beginning.
-                        persistProgressNow(next)
-                        updateNotification()
-                        scheduleStartTimeout(queuedId)
-                        queueLookahead()
-                    } else {
-                        currentIndex = next
-                        persistProgressNow(next)
-                        val delayMs = TtsController.state.value.paragraphPauseMs
-                            .coerceIn(0, MAX_PARAGRAPH_PAUSE_MS).toLong()
-                        if (delayMs > 0) scheduleSpeakCurrentAfter(delayMs)
-                        else speakCurrent(persistPosition = false)
-                    }
+                    // LxReader-style: do not prepare the next paragraph ahead of time.
+                    // Request it only after the engine has finished the current one.
+                    currentIndex = next
+                    persistProgressNow(next)
+                    val delayMs = TtsController.state.value.paragraphPauseMs
+                        .coerceIn(0, MAX_PARAGRAPH_PAUSE_MS).toLong()
+                    if (delayMs > 0) scheduleSpeakCurrentAfter(delayMs)
+                    else speakCurrent(persistPosition = false, stopFirst = false)
                 }
             }
 
@@ -467,8 +439,8 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
             ACTION_SET_PAUSE -> {
                 val pauseMs = intent.getIntExtra(EXTRA_PARAGRAPH_PAUSE, 0)
                     .coerceIn(0, MAX_PARAGRAPH_PAUSE_MS)
-                // Already queued paragraphs keep the pause they were queued with; newly
-                // queued ones pick up the new value without restarting the current paragraph.
+                // The pause is applied to the next paragraph transition; the paragraph
+                // already being spoken is not restarted.
                 TtsController.set { it.copy(paragraphPauseMs = pauseMs) }
             }
             ACTION_SLEEP -> {
@@ -500,7 +472,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         foregroundStarted = true
     }
 
-    private fun speakCurrent(persistPosition: Boolean = true) {
+    private fun speakCurrent(persistPosition: Boolean = true, stopFirst: Boolean = true) {
         val engine = tts ?: return
         cancelStallWatchdog()
         val paragraph = currentParagraphs.getOrNull(currentIndex)
@@ -521,7 +493,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
             if (currentIndex + 1 < currentParagraphs.size) {
                 currentIndex += 1
                 if (persistPosition) persistProgress(currentIndex)
-                speakCurrent(persistPosition = false)
+                speakCurrent(persistPosition = false, stopFirst = stopFirst)
             } else {
                 stopPlayback()
             }
@@ -536,27 +508,31 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
             pauseWithError(getString(R.string.tts_audio_focus_error))
             return
         }
-        engine.setAudioAttributes(mediaSpeechAttributes())
         val state = TtsController.state.value
-        engine.setSpeechRate(state.speed.coerceIn(0.5f, 2.5f))
-        engine.setPitch(state.pitch.coerceIn(0.5f, 2f))
-        clearQueuedParagraphs()
+        if (stopFirst) {
+            // Match LxReader: apply engine parameters when playback is (re)started or the
+            // user changes them, not before every paragraph in a continuous read.
+            engine.setAudioAttributes(mediaSpeechAttributes())
+            engine.setSpeechRate(state.speed.coerceIn(0.5f, 2.5f))
+            engine.setPitch(state.pitch.coerceIn(0.5f, 2f))
+        }
+        clearUtteranceTracking()
+        if (stopFirst) engine.stop()
         currentUtterance = "booknest_${currentIndex}_${++generation}"
         validParagraphUtterances[currentUtterance] = currentIndex
-        lastQueuedParagraphIndex = currentIndex
         TtsController.set {
             it.copy(
                 paragraphIndex = currentIndex, chapterIndex = paragraph.chapterIndex,
                 blockIndex = paragraph.blockIndex, isPreparing = true, error = languageWarning
             )
         }
-        // Persist as soon as an utterance is queued: some engines do not deliver onStart
+        // Persist as soon as an utterance is submitted: some engines do not deliver onStart
         // reliably, and the old code only saved from that callback.
         if (persistPosition) persistProgress(currentIndex)
         // Route synthesis explicitly to the media stream at full volume. Without these
         // parameters some TTS engines/device builds use an accessibility route or a muted
         // legacy stream, advancing utterances with no audible speech.
-        val result = engine.speak(spokenText, TextToSpeech.QUEUE_FLUSH, speechParams(), currentUtterance)
+        val result = engine.speak(spokenText, TextToSpeech.QUEUE_ADD, speechParams(), currentUtterance)
         Log.d(TAG, "speak index=$currentIndex len=${paragraph.text.length} prepared=${spokenText.length} voice=${state.selectedVoice} result=$result utterance=$currentUtterance")
         if (result != TextToSpeech.SUCCESS) {
             pauseWithError(getString(R.string.tts_playback_error))
@@ -564,10 +540,6 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         }
         val utteranceAtStart = currentUtterance
         scheduleStartTimeout(utteranceAtStart)
-        // Queue the next paragraphs (with the configured silent pause between them) before
-        // the current one finishes. Synthesis then overlaps playback instead of creating an
-        // uneven gap after every onDone.
-        queueLookahead()
         updateNotification()
     }
 
@@ -576,12 +548,10 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f)
     }
 
-    private fun clearQueuedParagraphs() {
+    private fun clearUtteranceTracking() {
         cancelPendingTransition()
-        queuedParagraphUtterances.clear()
         validParagraphUtterances.clear()
         utteranceStartTimes.clear()
-        lastQueuedParagraphIndex = -1
     }
 
     private fun cancelPendingTransition() {
@@ -593,58 +563,10 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         cancelPendingTransition()
         val runnable = Runnable {
             pendingTransition = null
-            if (TtsController.state.value.isPlaying) speakCurrent(persistPosition = false)
+            if (TtsController.state.value.isPlaying) speakCurrent(persistPosition = false, stopFirst = false)
         }
         pendingTransition = runnable
         mainHandler.postDelayed(runnable, delayMs)
-    }
-
-    /**
-     * Keeps a small window of following paragraphs in the engine queue. The configured pause
-     * is an explicit silent utterance between them, so the next paragraph can be synthesized
-     * while the current one (and the pause) is playing. Without this lookahead every onDone
-     * waited for a fresh synthesis, which produced the uneven gaps between paragraphs.
-     */
-    private fun queueLookahead() {
-        val engine = tts ?: return
-        val state = TtsController.state.value
-        if (!state.isPlaying || currentParagraphs.isEmpty()) return
-        val pauseMs = state.paragraphPauseMs.coerceIn(0, MAX_PARAGRAPH_PAUSE_MS)
-        val target = (currentIndex + LOOKAHEAD_PARAGRAPHS).coerceAtMost(currentParagraphs.lastIndex)
-        var index = (lastQueuedParagraphIndex + 1).coerceAtLeast(currentIndex + 1)
-        while (index <= target) {
-            if (validParagraphUtterances.containsValue(index)) {
-                index++
-                continue
-            }
-            // Very short trailing-off utterances are the ones some local voices drop when
-            // they are appended to a queue. Speak them separately with QUEUE_FLUSH instead.
-            if (TtsText.isSingleWordWithEllipsis(currentParagraphs[index].text)) break
-            val text = TtsText.prepare(currentParagraphs[index].text)
-            if (text.isEmpty()) {
-                index++
-                continue
-            }
-            if (pauseMs > 0) {
-                val silenceId = "booknest_silence_${++generation}"
-                val silenceResult = engine.playSilentUtterance(
-                    pauseMs.toLong(), TextToSpeech.QUEUE_ADD, silenceId
-                )
-                if (silenceResult != TextToSpeech.SUCCESS) {
-                    Log.w(TAG, "queue pause failed index=$index result=$silenceResult")
-                }
-            }
-            val id = "booknest_${index}_${++generation}"
-            val result = engine.speak(text, TextToSpeech.QUEUE_ADD, speechParams(), id)
-            if (result != TextToSpeech.SUCCESS) {
-                Log.w(TAG, "queue lookahead failed index=$index result=$result")
-                break
-            }
-            validParagraphUtterances[id] = index
-            queuedParagraphUtterances[index] = id
-            lastQueuedParagraphIndex = index
-            index++
-        }
     }
 
     private fun scheduleStartTimeout(utteranceId: String) {
@@ -731,7 +653,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         cancelStallWatchdog()
         persistProgressNow(currentIndex)
         tts?.stop()
-        clearQueuedParagraphs()
+        clearUtteranceTracking()
         currentUtterance = ""
         TtsController.set { it.copy(isPlaying = false, isPaused = true, isPreparing = false) }
         updateNotification()
@@ -938,7 +860,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         cancelStallWatchdog()
         persistProgressNow(currentIndex)
         tts?.stop()
-        clearQueuedParagraphs()
+        clearUtteranceTracking()
         currentUtterance = ""
         Log.d(TAG, "pauseWithError $message")
         TtsController.set { it.copy(isPlaying = false, isPaused = true, isPreparing = false, error = message) }
@@ -949,7 +871,7 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         cancelStallWatchdog()
         persistBeforeLeaving()
         tts?.stop()
-        clearQueuedParagraphs()
+        clearUtteranceTracking()
         currentUtterance = ""
         cancelSleepTimer()
         abandonFocus()
@@ -1175,7 +1097,6 @@ class TtsService : Service(), TextToSpeech.OnInitListener {
         const val ACTION_SET_PAUSE = "com.booknest.app.tts.PAUSE_BETWEEN_PARAGRAPHS"
         const val ACTION_SLEEP = "com.booknest.app.tts.SLEEP"
         const val MAX_PARAGRAPH_PAUSE_MS = 1_500
-        private const val LOOKAHEAD_PARAGRAPHS = 2
         private const val SHORT_COMPLETION_THRESHOLD_MS = 80L
         private const val MAX_SHORT_COMPLETION_RETRIES = 2
         private const val SHORT_COMPLETION_RETRY_DELAY_MS = 100L
